@@ -1,12 +1,10 @@
-# v3.1.76 — Eksplorasi katalog, izin edit, dan pratinjau bagikan
+# v3.1.77 — Integritas database dan alur hapus yang aman
 
-- Menyapu literal biru aplikasi ke token tema Teal/slate pada halaman publik dan panel GA4 admin tanpa mengubah bundle Bootstrap lokal.
-- Mendesain ulang `/search` menjadi hero centered “Eksplorasi Katalog Naskah”, satu modal filter terpusat, dan chip filter aktif yang tetap informatif.
-- Membangun opsi filter lanjutan dari relasi database nyata dengan pembatasan silang berdasarkan kata kunci dan filter lain.
-- Menambahkan hovercard metadata hasil pencarian dari satu query batch per halaman untuk perangkat hover dan fokus keyboard.
-- Menyusun ulang kartu detail naskah menjadi **Akses Naskah** dan **Arsip Digital**, dengan lokasi penyimpanan tetap terlihat dan tautan eksternal aman.
-- Membatasi tombol edit hanya untuk admin dan kontributor berhak, dengan validasi peran, status, dan kepemilikan dari database.
-- Menambahkan token CSRF tersembunyi pada form edit dan pemeriksaan skema yang jelas sebelum penyimpanan metadata akses.
-- Menghilangkan garis bawah tebal pada baris terakhir card detail tanpa mengubah garis antarbaris.
-- Menyamakan `canonical`, `og:url`, dan URL share ke `/detail?id=...` serta menambahkan dimensi, `secure_url`, alt, fallback gambar, dan dukungan proxy HTTPS pada metadata Open Graph/Twitter.
-- Mempertahankan manifest pembaruan pada baseline `3.1.70` agar paket tetap dapat dipasang dari v3.1.70 hingga v3.1.75.
+- Menambah `023_database_integrity.sql` untuk membersihkan orphan relasi, menghapus enam tabel `tb_junct_*`, merapikan index ganda, menambah index sekunder `katalog`, menyatukan collation, dan memasang 12 foreign key selektif `ON DELETE CASCADE`.
+- Membiarkan `katalog_import_audit`, `katalog_import_sources`, `user_logs`, dan `katalog.id_lokasi` tanpa foreign key agar arsip audit dan alur impor tetap detachable.
+- Melengkapi penghapusan naskah dengan cleanup struktur, identifier, riwayat lokasi, feedback, utas, dan balasan.
+- Menghapus galeri kabar lebih dulu dan membungkus penghapusan kabar serta log aktivitas dalam satu transaksi.
+- Menonaktifkan `tools/analytics-maintenance.php` dan resolver geolokasi agar tidak lagi menyentuh database atau layanan eksternal; statistik agregat tetap aktif.
+- Menambah dukungan pemeriksaan index non-unik pada `checkSchema()` sehingga migrasi baru terdeteksi dengan benar oleh Pusat Pembaruan.
+- Memperbarui `cek-localhost.php` lokal untuk melaporkan status analitik retired dan tabel statistik agregat.
+- Mempertahankan baseline manifest `3.1.70` agar paket dapat dipasang dari v3.1.70 hingga v3.1.76.

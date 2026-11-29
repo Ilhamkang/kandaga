@@ -476,6 +476,30 @@
                     "columns": ["id_gambar", "id_kabar", "url_gambar", "alt_gambar", "urutan", "created_at"]
                 }
             ]
+        },
+        {
+            "id": "023_database_integrity",
+            "path": "migrations/023_database_integrity.sql",
+            "sha256": "6048e1726072e43b73a6d693ea3aa5f02d5c574e2a0bcafe9412e2dc3093d88b",
+            "idempotent": true,
+            "backward_compatible": true,
+            "checks": [
+                {
+                    "table": "katalog",
+                    "columns": ["id", "id_lokasi", "tanggal_input", "kode_inventaris"],
+                    "indexes": [["id_lokasi", "tanggal_input", "id"]]
+                },
+                {
+                    "table": "naskah_aksara",
+                    "columns": ["id_naskah", "id_aksara"],
+                    "unique": [["id_naskah", "id_aksara"]]
+                },
+                {
+                    "table": "naskah_bahasa",
+                    "columns": ["id_naskah", "id_bahasa"],
+                    "unique": [["id_naskah", "id_bahasa"]]
+                }
+            ]
         }
     ],
     "delete": [

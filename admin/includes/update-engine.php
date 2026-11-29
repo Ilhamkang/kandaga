@@ -103,6 +103,10 @@ class KandagaUpdater {
                 $s=$this->db->prepare("SELECT index_name AS index_name, GROUP_CONCAT(column_name ORDER BY seq_in_index SEPARATOR ',') AS cols FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name=? AND non_unique=0 GROUP BY index_name");$s->bind_param('s',$table);$s->execute();$indexes=array_column($s->get_result()->fetch_all(MYSQLI_ASSOC),'cols');$s->close();
                 if(!in_array(implode(',',$indexCols),$indexes,true))return false;
             }
+            foreach($check['indexes']??[] as $indexCols) {
+                $s=$this->db->prepare("SELECT index_name AS index_name, GROUP_CONCAT(column_name ORDER BY seq_in_index SEPARATOR ',') AS cols FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name=? AND non_unique=1 GROUP BY index_name");$s->bind_param('s',$table);$s->execute();$indexes=array_column($s->get_result()->fetch_all(MYSQLI_ASSOC),'cols');$s->close();
+                if(!in_array(implode(',',$indexCols),$indexes,true))return false;
+            }
         }
         return true;
     }

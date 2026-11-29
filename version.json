@@ -1,4 +1,4 @@
 {
-    "version": "3.1.76",
-    "description": "Eksplorasi katalog berbasis relasi nyata, kartu detail naskah, izin edit aman, dan pratinjau bagikan yang konsisten."
+    "version": "3.1.77",
+    "description": "Integritas database pasca-recovery, index dan foreign key selektif, alur hapus transaksional, serta analitik lama yang dinonaktifkan."
 }

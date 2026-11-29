@@ -45,20 +45,25 @@ if (!empty($data['thumbnail'])) {
     }
 }
 
-// 6. Hapus dari Database
-$stmt_del = $conn->prepare("DELETE FROM tb_kabar WHERE id_kabar = ?");
-$stmt_del->bind_param("i", $id);
+// 6. Hapus dari Database (galeri terlebih dahulu) dalam satu transaksi
+$conn->begin_transaction();
+try {
+    $stmt_gambar = $conn->prepare("DELETE FROM tb_kabar_gambar WHERE id_kabar = ?");
+    $stmt_gambar->bind_param("i", $id);
+    $stmt_gambar->execute();
+    $stmt_gambar->close();
 
-if ($stmt_del->execute()) {
-    // CATAT AKTIVITAS
-    // Menggunakan kategori 'hapus' dan menyertakan judul kabar
+    $stmt_del = $conn->prepare("DELETE FROM tb_kabar WHERE id_kabar = ?");
+    $stmt_del->bind_param("i", $id);
+    $stmt_del->execute();
+    $stmt_del->close();
+
     logAktivitas($conn, 'hapus', "Menghapus kabar: " . $data['judul'], $id);
-    
+    $conn->commit();
     echo json_encode(['status' => 'success', 'message' => 'Data berhasil dihapus.']);
-} else {
-    echo json_encode(['status' => 'error', 'message' => 'Gagal menghapus data: ' . $conn->error]);
+} catch (Throwable $error) {
+    $conn->rollback();
+    echo json_encode(['status' => 'error', 'message' => 'Gagal menghapus data: ' . $error->getMessage()]);
 }
-
-$stmt_del->close();
 $conn->close();
 ?>

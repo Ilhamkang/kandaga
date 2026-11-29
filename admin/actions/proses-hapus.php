@@ -14,11 +14,32 @@ try {
     if (!kandagaBolehNaskah($conn, $id, 0, $data)) {
         kandagaDeny('Naskah ini dipegang kurator. Hanya kurator penanggung jawab atau administrator yang dapat menghapusnya.');
     }
-    // Existing database has no cascades on these active junction tables.
-    foreach (['naskah_aksara', 'naskah_bahasa', 'naskah_alas_tulis', 'naskah_bibliografi', 'naskah_views'] as $table) {
+    // Bersihkan semua relasi anak sebelum induk dihapus, termasuk struktur dan feedback.
+    $relations = [
+        'naskah_aksara', 'naskah_bahasa', 'naskah_alas_tulis', 'naskah_bibliografi', 'naskah_views',
+        'katalog_structure', 'katalog_identifiers', 'katalog_location_history',
+    ];
+    foreach ($relations as $table) {
         $stmt = $conn->prepare("DELETE FROM $table WHERE id_naskah = ?");
         $stmt->bind_param('i', $id); $stmt->execute();
     }
+
+    $feedback = $conn->prepare('SELECT id_feedback FROM tb_naskah_feedback WHERE id_naskah = ?');
+    $feedback->bind_param('i', $id); $feedback->execute();
+    $feedbackIds = array_column($feedback->get_result()->fetch_all(MYSQLI_ASSOC), 'id_feedback');
+    $feedback->close();
+    $threadTables = (int)$conn->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('kandaga_feedback_threads','kandaga_naskah_feedback_replies')")->fetch_row()[0] === 2;
+    foreach ($feedbackIds as $feedbackId) {
+        if ($threadTables) {
+            foreach (['kandaga_naskah_feedback_replies', 'kandaga_feedback_threads'] as $table) {
+                $stmt = $conn->prepare("DELETE FROM $table WHERE id_feedback = ?");
+                $stmt->bind_param('i', $feedbackId); $stmt->execute();
+            }
+        }
+        $stmt = $conn->prepare('DELETE FROM tb_naskah_feedback WHERE id_feedback = ?');
+        $stmt->bind_param('i', $feedbackId); $stmt->execute();
+    }
+
     $stmt = $conn->prepare('DELETE FROM katalog WHERE id = ?'); $stmt->bind_param('i', $id); $stmt->execute();
     logAktivitas($conn, 'hapus', 'Menghapus naskah: ' . $data['judul'], $id);
     $conn->commit(); $started = false;
