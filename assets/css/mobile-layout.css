@@ -193,13 +193,13 @@
 
 .kandaga-digital-access-link:hover,
 .kandaga-digital-access-link:focus-visible {
-    background: #eff6ff;
-    border-color: #93c5fd;
+    background: var(--kandaga-primary-soft, #ccfbf1);
+    border-color: var(--kandaga-primary, #0f766e);
     transform: translateY(-1px);
 }
 
 .kandaga-digital-access-pdf { color: #dc2626 !important; }
-.kandaga-digital-access-iiif { color: #2563eb !important; }
+.kandaga-digital-access-iiif { color: var(--kandaga-primary, #0f766e) !important; }
 
 /* Search cards use non-interactive availability markers. Detail pages keep
    their full PDF/IIIF links and the button treatment defined elsewhere. */
@@ -218,7 +218,7 @@
 }
 
 .kandaga-digital-indicator-pdf { color: #b42318; }
-.kandaga-digital-indicator-iiif { color: #245b73; }
+.kandaga-digital-indicator-iiif { color: var(--kandaga-primary, #0f766e); }
 
 .search-material-meta {
     display: inline-flex;

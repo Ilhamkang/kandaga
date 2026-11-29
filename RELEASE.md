@@ -1,17 +1,17 @@
-# Kandaga v3.1.75
+# Kandaga v3.1.76
 
-Penyempurnaan alur penulisan, Pustaka Media, dan tampilan publik dengan tema Teal yang konsisten di seluruh aplikasi.
+Penyempurnaan eksplorasi katalog, detail naskah, izin edit, dan pratinjau bagikan dengan tema Teal yang konsisten.
 
-- Seluruh popup bawaan `alert()`/`confirm()` dan SweetAlert2 aplikasi kini memakai satu dialog terpusat yang tampil di tengah layar, termasuk konfirmasi untuk aksi berisiko.
-- Judul submodul admin memakai satu kaidah: ikon, judul, dan penjelasan singkat di bawahnya; breadcrumb dihapus dan tombol aksi memakai ikon plus tooltip.
-- Preferensi Katalog diredesain menjadi empat kartu ringkas untuk Aksara, Alas Tulis, Bahasa, dan Lokasi dengan pencarian, badge jumlah, dan switch tampilan.
-- Aturan kurator ditegakkan di sisi server: naskah/koleksi yang dipegang kurator tidak dapat disunting kontributor lain, sementara administrator tetap memiliki kendali penuh.
-- TinyMCE lokal 7.7.2 mengaktifkan seluruh plugin open-source yang tersedia, menyembunyikan promosi/upgrade, dan menyisipkan gambar dari Pustaka Media langsung di posisi kursor.
-- CAPTCHA kontak, registrasi, dan endpoint kontak kini memakai glyph miring dan acak sekali pakai; pesan masuk mendapat field topik tetap (Umum, Kerjasama, Testimoni, Saran & Kritik, Lainnya) yang tampil sebagai filter dan badge di inbox.
-- Tab Log Global/Aktivitas Saya disamakan dengan tema admin; Pustaka Media menggantikan Pustaka Berkas dengan pratinjau metadata, salin tautan, dan hapus aman yang menolak berkas masih terpakai.
-- Artikel dapat memilih gambar utama dan beberapa gambar galeri dari Pustaka Media; nomor urut pada Daftar Postingan dihapus dan galeri dirender pada halaman kabar.
-- Header halaman publik dipraktikkan ulang menjadi kop ringkas tanpa breadcrumb: pencarian kabar menjadi toggle, abjad Indeks Judul pindah ke filter rail, dan seluruh warna mengikuti token Teal/slate dengan penyesuaian mobile.
+- Seluruh literal biru pada halaman publik disapu ke token Teal/slate pada navbar, tombol, tautan, fokus, pagination, badge, footer, kartu koleksi, katalog, indeks lokasi, statistik, diagram, dan panel GA4 admin. Bundle Bootstrap lokal tetap tidak diubah.
+- Halaman `/search` kini memakai hero centered berjudul “Eksplorasi Katalog Naskah” tanpa eyebrow, lead, contoh chip, atau ikon kaca pembesar di atas judul. Chip filter aktif tetap tampil dan satu `#searchFiltersModal` dipakai bersama desktop serta mobile.
+- Filter lanjutan kini dibangun dari relasi database nyata: `naskah_aksara`, `naskah_bahasa`, `naskah_alas_tulis`, dan `katalog.id_lokasi`. Opsi ikut terbatasi silang dan kata kunci; nilai yang konflik tetap ditampilkan agar dapat dibatalkan.
+- Kartu dan baris hasil pencarian memiliki hovercard metadata berisi judul, kode inventaris, lokasi, bahasa, aksara, alas tulis, dan akses digital. Datanya diambil sekali per halaman lewat query batch, tanpa AJAX berulang, serta hanya aktif pada perangkat hover dan fokus keyboard.
+- Detail naskah menampilkan dua card berdampingan: **Akses Naskah** berisi akses fisik dan lokasi koleksi, serta **Arsip Digital** berisi properti digital. Pada mobile kedua card tersusun vertikal. Tautan IIIF/PDF divalidasi dan memakai `target="_blank" rel="noopener noreferrer"`; label **Advance viewer** diganti **Viewer digital**.
+- Tombol edit pada detail hanya muncul untuk admin atau kontributor yang berhak sebagai kurator lokasi, `penginput_awal`, atau `penyunting_terakhir`. Status dan user divalidasi ulang dari database, lalu diarahkan ke editor admin.
+- Jalur simpan editor kini memakai hidden `csrf_token` di form. Pemeriksaan skema memberi pesan jelas bila migrasi `020_catalog_access_metadata.sql` belum dijalankan, sehingga tidak lagi menghasilkan 500 generik.
+- Garis tebal horizontal di bawah tabel card detail dihilangkan dengan membersihkan `border-bottom` pada sel baris terakhir; garis antarbaris lain tetap terjaga.
+- Metadata bagikan disatukan: `canonical`, `og:url`, dan URL tombol share memakai satu rute ramah `/detail?id=...`. `og:image`/`twitter:image` selalu dihasilkan, memakai gambar naskah asli atau fallback placeholder, lengkap dengan `og:image:width`, `og:image:height`, `og:image:secure_url`, dan dukungan `X-Forwarded-Proto` untuk server balik proxy HTTPS.
 
-Rilis ini **menyertakan migrasi SQL additif** (`migrations/021_inbox_topic.sql` dan `migrations/022_kabar_gambar.sql`). Paket tetap membawa seluruh migrasi bawaan manifest (`min_from 3.1.70`), sehingga Pusat Pembaruan mewajibkan backup database penuh sebelum pemasangan.
+Paket tetap membawa seluruh migrasi additif bawaan manifest (`min_from 3.1.70`), termasuk `020_catalog_access_metadata.sql`. Pusat Pembaruan tetap mewajibkan backup database penuh sebelum pemasangan. Pastikan migrasi 020 dijalankan pada database online sebelum menyunting metadata akses naskah.
 
-Untuk pembaruan dari v3.1.70 hingga v3.1.74, buka Pusat Pembaruan, unduh paket v3.1.75, lalu ikuti pratinjau migrasi seperti biasa.
+Untuk pembaruan dari v3.1.70 hingga v3.1.75, buka Pusat Pembaruan, unduh paket v3.1.76, lalu ikuti pratinjau migrasi seperti biasa.

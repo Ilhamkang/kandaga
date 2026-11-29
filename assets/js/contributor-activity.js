@@ -5,7 +5,7 @@
     var activity = data ? JSON.parse(data.textContent) : null;
     if (activity && canvas && window.Chart) {
         var people = activity.contributors;
-        var colors = ['#2563eb','#059669','#d97706','#7c3aed','#dc2626','#0891b2','#475569'];
+        var colors = ['#0f766e','#059669','#d97706','#7c3aed','#dc2626','#0d9488','#475569'];
         Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
         var chart = new Chart(canvas, {type:'bar',data:{labels:['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],datasets:people.map(function (p, i) {return {label:p.name,data:p.input.map(function (v,m) {return v+p.edit[m];}),inputCounts:p.input,editCounts:p.edit,backgroundColor:colors[i%colors.length]};})},options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{precision:0}}},plugins:{tooltip:{callbacks:{label:function (ctx) {var d=ctx.dataset,m=ctx.dataIndex;return d.label+': '+d.inputCounts[m]+' input, '+d.editCounts[m]+' pembaruan';}}}}}});
     }

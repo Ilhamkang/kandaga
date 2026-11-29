@@ -6,4 +6,4 @@
         .list-group-item { transition: 0.2s; border-left: none; border-right: none; }
         .list-group-item:hover { background-color: #f1f5f9; }
         .naskah-link { color: #334155; text-decoration: none; display: block; }
-        .naskah-link:hover { color: #007bff; text-decoration: none; }
+        .naskah-link:hover { color: var(--kandaga-primary, #0f766e); text-decoration: none; }

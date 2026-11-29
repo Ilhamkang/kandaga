@@ -28,6 +28,9 @@
     --kandaga-primary: #0f766e;
     --kandaga-primary-strong: #115e59;
     --kandaga-primary-soft: #ccfbf1;
+    --kandaga-primary-bright: #14b8a6;
+    --kandaga-primary-rgb: 15, 118, 110;
+    --kandaga-primary-strong-rgb: 17, 94, 89;
     --kandaga-success: #2fb344;
     --kandaga-warning: #f59f00;
     --kandaga-danger: #d63939;

@@ -1,7 +1,7 @@
 /* --- Root Variables untuk kemudahan maintenance --- */
 :root {
-    --primary-color: #2c3e50;
-    --accent-color: #3498db;
+    --primary-color: var(--kandaga-heading, #0f172a);
+    --accent-color: var(--kandaga-primary, #0f766e);
     --bg-light: #f8f9fa;
     --transition-speed: 0.3s;
 }

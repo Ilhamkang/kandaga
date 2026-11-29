@@ -13,7 +13,7 @@ $total_negara = $conn->query("SELECT COUNT(DISTINCT negara) as total FROM tb_lok
 <div class="home-container">
     <div class="hero-section py-5">
         <div class="container text-center">
-            <h2 class="display-4 fw-bold mb-3" style="color: #0f2042;">Katalog Naskah Sunda</h2>
+            <h2 class="display-4 fw-bold mb-3" style="color: var(--kandaga-heading, #0f172a);">Katalog Naskah Sunda</h2>
             <p class="lead text-muted mb-5" style="max-width: 600px; margin: auto;">Himpunan informasi naskah Sunda dari berbagai koleksi lembaga dan individu di seluruh dunia.</p>
 
             <div class="row justify-content-center mb-5">
@@ -55,7 +55,7 @@ $total_negara = $conn->query("SELECT COUNT(DISTINCT negara) as total FROM tb_lok
 
     <div class="py-5 home-section home-section-new">
         <div class="container">
-            <h4 class="fw-bold mb-4" style="color: #0f2042;">
+            <h4 class="fw-bold mb-4" style="color: var(--kandaga-heading, #0f172a);">
                 <i class="fa-regular fa-bookmark text-danger me-2"></i> Entri Naskah Terbaru
             </h4>
             <?php include 'includes/naskah-baru.php'; ?>

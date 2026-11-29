@@ -1,5 +1,5 @@
 :root {
-    --kandaga-dark-blue: #0f2042;
+    --kandaga-dark-blue: var(--kandaga-heading, #0f172a);
     --kandaga-gold: #c5a880;
     --kandaga-text-muted: #64748b;
 }

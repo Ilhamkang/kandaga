@@ -11,17 +11,17 @@ ob_start(static function (string $html): string {
     $assetCss = '<link rel="stylesheet" href="' . htmlspecialchars($base . '/assets/css/v3.1.46-enhancements.css?v=3.1.53', ENT_QUOTES, 'UTF-8') . '">';
     $assetJs = '<script defer src="' . htmlspecialchars($base . '/assets/js/v3.1.46-enhancements.js?v=3.1.53', ENT_QUOTES, 'UTF-8') . '"></script>';
     $assetCss .= '<style id="kandaga-3-1-53-ui">'
-        . '.kandaga-bookmark-button{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-width:7.8rem;min-height:2.25rem;padding:.375rem .75rem;background:#fff!important;border:1px solid #2563eb!important;color:#1d4ed8!important;opacity:1!important}'
-        . '.kandaga-bookmark-button:hover,.kandaga-bookmark-button:focus{background:#2563eb!important;border-color:#1d4ed8!important;color:#fff!important;opacity:1!important}'
-        . '.kandaga-bookmark-button[aria-pressed="true"]{background:#eff6ff!important;color:#1d4ed8!important}'
+        . '.kandaga-bookmark-button{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-width:7.8rem;min-height:2.25rem;padding:.375rem .75rem;background:#fff!important;border:1px solid var(--kandaga-primary, #0f766e)!important;color:var(--kandaga-primary, #0f766e)!important;opacity:1!important}'
+        . '.kandaga-bookmark-button:hover,.kandaga-bookmark-button:focus{background:var(--kandaga-primary, #0f766e)!important;border-color:var(--kandaga-primary-strong, #115e59)!important;color:#fff!important;opacity:1!important}'
+        . '.kandaga-bookmark-button[aria-pressed="true"]{background:var(--kandaga-primary-soft, #ccfbf1)!important;color:var(--kandaga-primary-strong, #115e59)!important}'
         . '.search-list-actions,.search-card-actions{display:flex;align-items:center;gap:.5rem}'
         . '.search-card-actions .kandaga-bookmark-button{position:relative;width:2.75rem;min-width:2.75rem;height:2.75rem;min-height:2.75rem;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#172033!important;box-shadow:none;gap:0;filter:drop-shadow(0 1px 1px rgba(255,255,255,.95))}'
-        . '.search-card-actions .kandaga-bookmark-button:hover,.search-card-actions .kandaga-bookmark-button:focus{background:transparent!important;color:#2563eb!important;border:0!important;transform:translateY(-1px);outline:2px solid rgba(37,99,235,.2);outline-offset:2px}'
+        . '.search-card-actions .kandaga-bookmark-button:hover,.search-card-actions .kandaga-bookmark-button:focus{background:transparent!important;color:var(--kandaga-primary, #0f766e)!important;border:0!important;transform:translateY(-1px);outline:2px solid rgba(var(--kandaga-primary-rgb, 15, 118, 110), .2);outline-offset:2px}'
         . '.search-card-actions .kandaga-bookmark-button i{margin:0!important;font-size:1.65rem;line-height:1;position:relative;z-index:1}'
         . '.search-card-actions .kandaga-bookmark-button span{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}'
         . '.search-card-actions .kandaga-bookmark-button::after{content:"+";position:absolute;left:50%;top:50%;z-index:2;display:flex;align-items:center;justify-content:center;width:.82rem;height:.82rem;transform:translate(-50%,-50%);color:currentColor;background:transparent;font:bold 1rem/1 Arial,sans-serif;text-shadow:0 0 2px #fff}'
-        . '.search-card-actions .kandaga-bookmark-button[aria-pressed="true"]{background:transparent!important;color:#2563eb!important}'
-        . '.search-card-actions .kandaga-bookmark-button[aria-pressed="true"]::after{content:"+";color:#2563eb}'
+        . '.search-card-actions .kandaga-bookmark-button[aria-pressed="true"]{background:transparent!important;color:var(--kandaga-primary, #0f766e)!important}'
+        . '.search-card-actions .kandaga-bookmark-button[aria-pressed="true"]::after{content:"+";color:var(--kandaga-primary, #0f766e)}'
         . '.search-list-actions .kandaga-bookmark-button{min-width:7.8rem}'
         . '</style>';
     if (stripos($html, '</head>') !== false && stripos($html, 'v3.1.46-enhancements.css') === false) {

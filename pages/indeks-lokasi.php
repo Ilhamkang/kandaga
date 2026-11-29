@@ -52,15 +52,15 @@ $resultLokasi = mysqli_query($conn, $sqlLokasi);
         .card-body-grid { padding: 1.25rem; display: flex; flex-direction: column; flex-grow: 1; }
         .institution-grid-name { font-size: 1.05rem; font-weight: 700; color: #1e293b; line-height: 1.4; margin-bottom: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 2.8rem; }
         .country-meta { font-size: 0.8rem; color: #64748b; font-weight: 500; margin-bottom: 15px; }
-        .country-meta i { color: #3b82f6; margin-right: 4px; }
+        .country-meta i { color: var(--kandaga-primary, #0f766e); margin-right: 4px; }
 
         .btn-detail-trigger { background: #f1f5f9; color: #475569; border: none; font-weight: 600; font-size: 0.85rem; padding: 10px; border-radius: 10px; width: 100%; transition: all 0.2s ease; margin-top: auto; }
-        .btn-detail-trigger:hover { background: #2563eb; color: white; }
+        .btn-detail-trigger:hover { background: var(--kandaga-primary, #0f766e); color: white; }
 
         .modal-img-banner { width: 100%; max-height: 400px; object-fit: cover; border-radius: 12px; margin-bottom: 20px; box-shadow: inset 0 0 20px rgba(0,0,0,0.1); }
         .modal-meta-box { background: #f8fafc; border-radius: 12px; padding: 15px; margin-bottom: 20px; border: 1px solid #e2e8f0; }
         .modal-meta-item { font-size: 0.85rem; color: #475569; margin-bottom: 8px; }
-        .modal-meta-item i { width: 20px; color: #2563eb; }
+        .modal-meta-item i { width: 20px; color: var(--kandaga-primary, #0f766e); }
 
         .location-grid-card {
             border: none;

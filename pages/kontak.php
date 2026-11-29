@@ -53,8 +53,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit_kontak'])) {
         body { background-color: var(--kandaga-surface); color: var(--kandaga-text); line-height: 1.7; }
         .content-card { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 30px; }
         .form-control, .form-select { border-radius: 10px; border: 1px solid #e2e8f0; padding: 12px; }
-        .btn-primary { border-radius: 10px; padding: 10px 20px; font-weight: 600; background-color: #0f766e; border: none; }
-        .btn-primary:hover { background-color: #115e59; }
+        .btn-primary { border-radius: 10px; padding: 10px 20px; font-weight: 600; background-color: var(--kandaga-primary, #0f766e); border: none; }
+        .btn-primary:hover { background-color: var(--kandaga-primary-strong, #115e59); }
         .captcha-img { border: 1px solid #e2e8f0; border-radius: 10px; display: block; margin-bottom: 10px; cursor: pointer; max-width: 100%; }
     </style>
 <?php include __DIR__ . '/../includes/module-head.php'; ?>

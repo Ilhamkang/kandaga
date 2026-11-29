@@ -25,7 +25,7 @@
 .title-index-page .judul-link:focus,
 .kandaga-title-index-page .judul-link:hover,
 .kandaga-title-index-page .judul-link:focus {
-    color: #245b73;
+    color: var(--kandaga-primary, #0f766e);
     text-decoration: none;
 }
 

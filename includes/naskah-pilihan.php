@@ -71,7 +71,7 @@ if ($resultPilihan) {
                                     echo (mb_strlen($clean_text) > 450) ? mb_substr($clean_text, 0, 450) . "..." : $clean_text;
                                 ?>
                             </p>
-                            <span class="fw-bold" style="color: #2563eb;">
+                            <span class="fw-bold" style="color: var(--kandaga-primary, #0f766e);">
                                 Baca Selengkapnya <i class="fas fa-arrow-right ms-1"></i>
                             </span>
                         </div>

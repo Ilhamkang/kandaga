@@ -68,3 +68,47 @@ if (!function_exists('kandagaPublicSearchActions')) {
             . '</div>';
     }
 }
+
+if (!function_exists('kandagaSearchHero')) {
+    /**
+     * Dedicated, always-visible search header for the catalogue exploration
+     * page. Kept separate from the shared compact page header so other public
+     * pages stay light while the search page reads like a library search bar.
+     *
+     * @param array<string, string> $hidden Extra GET fields (escaped here).
+     * @param string $chips Rendered active-filter chips from the calling page.
+     */
+    function kandagaSearchHero(
+        string $action,
+        string $value = '',
+        array $hidden = [],
+        string $chips = '',
+        string $placeholder = 'Cari judul, tokoh, tempat, atau metadata naskah…'
+    ): void {
+        $fields = '<input type="hidden" name="page" value="1">';
+        foreach ($hidden as $name => $fieldValue) {
+            if ($name === 'page') continue;
+            $fields .= '<input type="hidden" name="' . htmlspecialchars((string)$name, ENT_QUOTES, 'UTF-8') . '" value="' . htmlspecialchars((string)$fieldValue, ENT_QUOTES, 'UTF-8') . '">';
+        }
+
+        echo '<header class="kandaga-search-hero">'
+            . '<div class="container">'
+            . '<div class="kandaga-search-hero__inner">'
+            . '<h1>Eksplorasi Katalog Naskah</h1>'
+            . '<form method="get" action="' . htmlspecialchars($action, ENT_QUOTES, 'UTF-8') . '" class="kandaga-search-hero__form" role="search">'
+            . $fields
+            . '<div class="kandaga-search-hero__field">'
+            . '<i class="fa-solid fa-magnifying-glass kandaga-search-hero__field-icon" aria-hidden="true"></i>'
+            . '<input class="form-control" type="search" name="search" value="' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '" placeholder="' . htmlspecialchars($placeholder, ENT_QUOTES, 'UTF-8') . '" maxlength="180" aria-label="Cari naskah">'
+            . '<button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass me-1" aria-hidden="true"></i><span>Cari naskah</span></button>'
+            . '</div>'
+            . '</form>'
+            . '<div class="kandaga-search-hero__meta">'
+            . '<button type="button" class="kandaga-search-hero__advanced" data-bs-toggle="modal" data-bs-target="#searchFiltersModal" aria-controls="searchFiltersModal"><i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>Pencarian lanjutan</button>'
+            . '</div>'
+            . '<div class="kandaga-search-hero__chips">' . $chips . '</div>'
+            . '</div>'
+            . '</div>'
+            . '</header>';
+    }
+}

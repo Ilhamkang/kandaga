@@ -43,7 +43,7 @@ function get_excerpt($konten, $char_limit = 120) {
         body { background-color: var(--kandaga-surface); font-family: var(--kandaga-font-ui); }
         .section-kabar { margin-top: 2.5rem; }
         .section-badge-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; padding: 6px 14px; border-radius: 30px; display: inline-block; margin-bottom: 15px; }
-        .bg-berita { background-color: #e0f2fe; color: #0369a1; }
+        .bg-berita { background-color: var(--kandaga-primary-soft, #ccfbf1); color: var(--kandaga-primary-strong, #115e59); }
         .bg-kegiatan { background-color: #fef3c7; color: #b45309; }
         .bg-artikel { background-color: #dcfce7; color: #15803d; }
         .bg-pengumuman { background-color: #fee2e2; color: #b91c1c; }
@@ -52,7 +52,7 @@ function get_excerpt($konten, $char_limit = 120) {
         .card-post:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); }
         .thumb-img { height: 190px; object-fit: cover; width: 100%; }
         .card-title-link { color: #1e293b; text-decoration: none !important; font-weight: 700; font-size: 1.1rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .card-title-link:hover { color: #0284c7; }
+        .card-title-link:hover { color: var(--kandaga-primary, #0f766e); }
         .card-text-summary { font-size: 0.875rem; color: #64748b; line-height: 1.6; text-align: justify; }
     </style>
 <?php include __DIR__ . '/../includes/module-head.php'; ?>

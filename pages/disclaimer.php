@@ -21,7 +21,7 @@ require_once __DIR__ . '/../includes/public-page-header.php';
         .wrapper-disclaimer { background: white; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); padding: 45px; }
 
         h4 { color: #0f172a; font-weight: 700; margin-top: 35px; margin-bottom: 15px; display: flex; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; }
-        h4 i { color: #0284c7; margin-right: 12px; font-size: 1.3rem; }
+        h4 i { color: var(--kandaga-primary, #0f766e); margin-right: 12px; font-size: 1.3rem; }
 
         h5 { color: #1e293b; font-weight: 600; margin-top: 20px; margin-bottom: 10px; }
         p, li { color: #475569; font-size: 0.95rem; text-align: justify; }
@@ -29,7 +29,7 @@ require_once __DIR__ . '/../includes/public-page-header.php';
         li { margin-bottom: 10px; }
         .wrapper-disclaimer hr { border-color: #e2e8f0; }
 
-        .alert-notice { background-color: #f0f9ff; border-left: 4px solid #0284c7; border-radius: 8px; padding: 20px; margin-bottom: 30px; }
+        .alert-notice { background-color: var(--kandaga-primary-soft, #ccfbf1); border-left: 4px solid var(--kandaga-primary, #0f766e); border-radius: 8px; padding: 20px; margin-bottom: 30px; }
         .table-matrix { font-size: 0.9rem; margin-top: 15px; margin-bottom: 20px; }
         .table-matrix th { background-color: #f8fafc; color: #1e293b; font-weight: 600; }
         .license-badge { font-size: 0.8rem; }

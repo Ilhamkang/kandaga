@@ -20,7 +20,7 @@
         .sidebar-title { color: #1e293b; font-weight: 700; font-size: 1rem; margin-bottom: 20px; }
         .sidebar-thumb { width: 100%; height: 120px; object-fit: cover; border-radius: 6px; margin-bottom: 8px; display: block; }
         .sidebar-link { color: #334155; font-weight: 600; font-size: 0.9rem; display: block; text-decoration: none; }
-        .sidebar-link:hover { color: #007bff; }
+        .sidebar-link:hover { color: var(--kandaga-primary, #0f766e); }
         .sidebar-summary { font-size: 0.8rem; color: #64748b; margin-top: 4px; line-height: 1.4; }
         hr { border-top: 1px solid #f1f5f9; margin: 20px 0; }
 /* Galeri gambar tambahan yang dipilih dari Pustaka Media. */

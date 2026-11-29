@@ -47,7 +47,7 @@
 .manuscript-detail-page .related-card:hover,
 .manuscript-detail-page .related-card:focus-within {
     transform: translateY(-4px);
-    border-color: #93c5fd !important;
+    border-color: var(--kandaga-primary, #0f766e) !important;
     box-shadow: 0 10px 24px rgba(15, 23, 42, .14) !important;
 }
 
@@ -58,6 +58,32 @@
 .manuscript-detail-page .related-card:hover img,
 .manuscript-detail-page .related-card:focus-within img {
     transform: scale(1.04);
+}
+
+/* Editor shortcut: icon-only, same gate as the admin edit form. */
+.manuscript-detail-page .detail-actions .detail-edit-action {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid var(--kandaga-border, #e2e8f0);
+    border-radius: .5rem;
+    background: #fff;
+    color: #b45309;
+    text-decoration: none;
+}
+
+.manuscript-detail-page .detail-actions .detail-edit-action:hover,
+.manuscript-detail-page .detail-actions .detail-edit-action:focus-visible {
+    background: var(--kandaga-primary-soft, #ccfbf1);
+    border-color: var(--kandaga-primary, #0f766e);
+    color: var(--kandaga-primary-strong, #115e59);
+}
+
+.manuscript-detail-page .detail-actions .detail-edit-action:focus-visible {
+    outline: 2px solid var(--kandaga-primary, #0f766e);
+    outline-offset: 2px;
 }
 
 /* Keep labels above values on narrow screens without changing desktop layout. */
@@ -86,6 +112,86 @@
 
 .detail-metadata tr:last-child {
     border-bottom: 0;
+}
+
+/* Bootstrap also draws the rule on each cell. Clear it on the final row so
+   cards end cleanly instead of showing a horizontal line at their bottom. */
+.manuscript-detail-page .table-detail tr:last-child > td,
+.manuscript-detail-page .table-detail tr:last-child > th {
+    border-bottom: 0;
+}
+
+/* Two equal-height cards: physical access with its location, and digital archive properties. */
+.manuscript-detail-page .detail-access-card .detail-title,
+.manuscript-detail-page .detail-access-location__title {
+    color: var(--kandaga-heading, #0f172a);
+}
+
+.manuscript-detail-page .detail-access-card .detail-title i,
+.manuscript-detail-page .detail-access-location__title i {
+    color: var(--kandaga-primary, #0f766e);
+}
+
+.manuscript-detail-page .detail-access-card .detail-metadata .label-col {
+    width: 140px;
+}
+
+.manuscript-detail-page .detail-access-location {
+    border-top: 1px solid var(--kandaga-border, #e2e8f0);
+}
+
+.manuscript-detail-page .detail-access-location__title {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.manuscript-detail-page .collection-location-table .detail-access-location__photo-cell {
+    width: 170px;
+    vertical-align: top;
+}
+
+.manuscript-detail-page .detail-access-location__photo {
+    display: block;
+    width: 170px;
+    height: 90px;
+    object-fit: cover;
+}
+
+.manuscript-detail-page .detail-access-location__address {
+    color: var(--kandaga-muted, #64748b);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.manuscript-detail-page .detail-access-viewer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.25rem;
+}
+
+.manuscript-detail-page .detail-access-viewer__link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .25rem;
+    color: var(--kandaga-text, #334155);
+    text-decoration: none;
+}
+
+.manuscript-detail-page .detail-access-viewer__link:hover,
+.manuscript-detail-page .detail-access-viewer__link:focus-visible {
+    color: var(--kandaga-primary-strong, #115e59);
+}
+
+.manuscript-detail-page .detail-access-viewer__pdf {
+    color: #b42318;
+}
+
+.manuscript-detail-page .detail-access-viewer__iiif {
+    width: 45px;
+    height: 45px;
+    object-fit: contain;
 }
 
 @media (max-width: 767.98px) {
@@ -279,7 +385,16 @@
         font-size: .9rem;
     }
 
-    /* Location photo above the address, not stealing the text column. */
+    /* The paired cards stack; keep the location photo above the address. */
+    .manuscript-detail-page .detail-access-grid {
+        --bs-gutter-y: 1rem;
+    }
+
+    .manuscript-detail-page .detail-access-location {
+        margin-top: .75rem !important;
+        padding-top: .75rem !important;
+    }
+
     .manuscript-detail-page .collection-location-table img {
         display: block;
         width: 100% !important;
@@ -292,6 +407,10 @@
     .manuscript-detail-page .collection-location-table h5 {
         font-size: 1.05rem;
         line-height: 1.35;
+    }
+
+    .manuscript-detail-page .detail-access-viewer {
+        gap: 1rem;
     }
 }
 

@@ -2,7 +2,7 @@
  /* Menggunakan namespace .kandaga-nav agar gaya tidak bocor ke luar */
     .kandaga-nav .navbar {
         background: #1e293b !important;
-        border-bottom: 2px solid #2563eb;
+        border-bottom: 2px solid var(--kandaga-primary, #0f766e);
         padding: 0.6rem 1rem;
         box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         z-index: 1060 !important;
@@ -18,19 +18,19 @@
     /* Menu Link */
     .kandaga-nav .nav-link { color: #cbd5e1 !important; font-weight: 500; font-size: 0.9rem; padding: 0.5rem 1rem !important; transition: 0.2s; border-radius: 8px; }
     .kandaga-nav .nav-link:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
-    .kandaga-nav .nav-item.active .nav-link { color: #fff !important; background: rgba(37, 99, 235, 0.2); font-weight: 700; }
+    .kandaga-nav .nav-item.active .nav-link { color: #fff !important; background: rgba(var(--kandaga-primary-rgb, 15, 118, 110), 0.2); font-weight: 700; }
     .kandaga-nav .nav-link i { margin-right: 6px; font-size: 0.85rem; opacity: 0.8; }
 
     /* Dropdown */
     .kandaga-nav .dropdown-menu { background-color: #1e293b; border: 1px solid rgba(255, 255, 255, 0.1); padding: 0.5rem; margin-top: 10px !important; box-shadow: 0 10px 25px rgba(0,0,0,0.3) !important; border-radius: 10px; }
     .kandaga-nav .dropdown-item { color: #cbd5e1 !important; font-size: 0.85rem; padding: 0.6rem 1rem; border-radius: 6px; }
-    .kandaga-nav .dropdown-item:hover { background: rgba(37, 99, 235, 0.2) !important; color: #fff !important; }
+    .kandaga-nav .dropdown-item:hover { background: rgba(var(--kandaga-primary-rgb, 15, 118, 110), 0.22) !important; color: #fff !important; }
 
     /* Search Pill */
     @media (min-width: 992px) {
-        .kandaga-nav .search-pill { background: #2563eb !important; color: white !important; border-radius: 50px !important; padding: 0.5rem 1.2rem !important; display: flex; align-items: center; max-width: 46px; overflow: hidden; transition: all 0.5s ease !important; }
+        .kandaga-nav .search-pill { background: var(--kandaga-primary, #0f766e) !important; color: white !important; border-radius: 50px !important; padding: 0.5rem 1.2rem !important; display: flex; align-items: center; max-width: 46px; overflow: hidden; transition: all 0.5s ease !important; }
         .kandaga-nav .search-pill span { opacity: 0; transition: opacity 0.3s ease; margin-left: 10px; font-weight: 700; }
-        .kandaga-nav .search-pill:hover { max-width: 180px; box-shadow: 0 0 15px rgba(37, 99, 235, 0.5); }
+        .kandaga-nav .search-pill:hover { max-width: 180px; box-shadow: 0 0 15px rgba(var(--kandaga-primary-rgb, 15, 118, 110), 0.55); }
         .kandaga-nav .search-pill:hover span { opacity: 1; }
     }
 .kandaga-nav{font-family:"Source Sans Pro",sans-serif}.kandaga-nav .brand-text{display:flex;align-items:center;white-space:nowrap}.kandaga-nav .brand-main{line-height:1.2}.kandaga-nav .navbar-brand{white-space:nowrap}

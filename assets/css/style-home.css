@@ -31,7 +31,7 @@
         transition: all 0.3s ease; height: 100%; box-shadow: 0 4px 6px rgba(0,0,0,0.02);
     }
     .stat-card:hover { transform: translateY(-8px); box-shadow: 0 12px 20px rgba(0,0,0,0.08); border-color: #c5a880; }
-    .stat-number { font-size: 2.5rem; font-weight: 800; color: #0f2042; display: block; line-height: 1; }
+    .stat-number { font-size: 2.5rem; font-weight: 800; color: var(--kandaga-heading, #0f172a); display: block; line-height: 1; }
     .stat-label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-top: 12px; display: block; }
     .stat-card i { font-size: 1.5rem; margin-bottom: 15px; color: #c5a880; }
 
@@ -46,7 +46,7 @@
     body.kandaga-home-page .home-section-contributors {
         position: relative;
         background:
-            radial-gradient(760px 260px at 82% 0%, rgba(15, 32, 66, .07), transparent 70%),
+            radial-gradient(760px 260px at 82% 0%, rgba(var(--kandaga-primary-rgb, 15, 118, 110), .07), transparent 70%),
             radial-gradient(620px 220px at 8% 100%, rgba(197, 168, 128, .12), transparent 72%),
             linear-gradient(180deg, #f8fafc 0%, #eef3f8 100%) !important;
     }
@@ -62,9 +62,9 @@
     /* Tombol Cari */
     .btn-search-huge { 
         padding: 16px 40px; font-size: 1.1rem; border-radius: 50px; 
-        font-weight: 600; background: #0f2042; color: #fff !important;
+        font-weight: 600; background: var(--kandaga-primary, #0f766e); color: #fff !important;
         transition: all 0.3s ease; display: inline-block; text-decoration: none !important;
-        box-shadow: 0 4px 15px rgba(15, 32, 66, 0.3);
+        box-shadow: 0 4px 15px rgba(var(--kandaga-primary-rgb, 15, 118, 110), 0.3);
     }
     .btn-search-huge:hover { background: #c5a880; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(197, 168, 128, 0.4); }
 

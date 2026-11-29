@@ -42,7 +42,7 @@ $result = mysqli_query($conn, $query);
         .img-koleksi-cover { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
         .card-koleksi-premium:hover .img-koleksi-cover { transform: scale(1.05); }
 
-        .badge-kurasi { position: absolute; top: 15px; left: 15px; background: #2563eb; color: white; padding: 5px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; z-index: 2; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .badge-kurasi { position: absolute; top: 15px; left: 15px; background: var(--kandaga-primary, #0f766e); color: white; padding: 5px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; z-index: 2; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
 
         .card-body-koleksi { padding: 1.25rem; display: flex; flex-direction: column; flex-grow: 1; }
         .koleksi-title { font-size: 1.1rem; font-weight: 700; color: #1e293b; line-height: 1.4; margin-bottom: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 3rem; }
@@ -52,7 +52,7 @@ $result = mysqli_query($conn, $query);
         .kurator-text-label { font-size: 0.7rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; display: block; line-height: 1.2; }
         .kurator-name { font-size: 0.85rem; font-weight: 700; color: #334155; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .btn-koleksi-action { font-size: 0.8rem; font-weight: 700; color: #2563eb; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: flex-end; margin-top: 12px; transition: gap 0.2s ease; gap: 5px; }
+        .btn-koleksi-action { font-size: 0.8rem; font-weight: 700; color: var(--kandaga-primary, #0f766e); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: flex-end; margin-top: 12px; transition: gap 0.2s ease; gap: 5px; }
         .card-koleksi-premium:hover .btn-koleksi-action { gap: 10px; }
     </style>
 <?php include __DIR__ . '/../includes/module-head.php'; ?>
@@ -82,11 +82,11 @@ $result = mysqli_query($conn, $query);
                 ?>
 
                 <div class="col">
-                    <a href="<?= BASE_URL ?>/koleksi/<?= htmlspecialchars($row['slug']) ?>" class="text-decoration-none">
+                    <a href="<?= BASE_URL ?>/koleksi/<?= htmlspecialchars((string)($row['slug'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="text-decoration-none">
                         <div class="card-koleksi-premium shadow-sm">
                             <div class="img-koleksi-container">
                                 <span class="badge-kurasi"><i class="fas fa-certificate me-1"></i> Terkurasi</span>
-                                <img src="<?= $src_img ?>" class="img-koleksi-cover" alt="<?= htmlspecialchars($row['nama_tempat']) ?>">
+                                <img src="<?= $src_img ?>" class="img-koleksi-cover" alt="<?= htmlspecialchars((string)($row['nama_tempat'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                             </div>
 
                             <div class="card-body-koleksi">

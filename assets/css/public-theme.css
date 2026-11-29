@@ -1,87 +1,212 @@
 /* Public-theme alignment with the Goah admin token palette. Loaded after
  * page-specific styles so older hardcoded blues do not win the cascade. */
+:root {
+    --bs-primary: var(--kandaga-primary, #0f766e);
+    --bs-primary-rgb: var(--kandaga-primary-rgb, 15, 118, 110);
+    --bs-link-color: var(--kandaga-primary, #0f766e);
+    --bs-link-color-rgb: var(--kandaga-primary-rgb, 15, 118, 110);
+    --bs-link-hover-color: var(--kandaga-primary-strong, #115e59);
+    --bs-link-hover-color-rgb: var(--kandaga-primary-strong-rgb, 17, 94, 89);
+    --bs-focus-ring-color: var(--kandaga-focus-ring, rgba(15, 118, 110, .25));
+    --bs-primary-bg-subtle: var(--kandaga-primary-soft, #ccfbf1);
+    --bs-primary-border-subtle: #99f6e4;
+    --bs-primary-text-emphasis: var(--kandaga-primary-strong, #115e59);
+}
+
+/* Bootstrap button states are declared as element-level custom properties,
+ * so override those as well instead of relying only on the root palette. */
+body.kandaga-public .btn-primary,
+body.kandaga-module .btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--kandaga-primary, #0f766e);
+    --bs-btn-border-color: var(--kandaga-primary, #0f766e);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--kandaga-primary-strong, #115e59);
+    --bs-btn-hover-border-color: var(--kandaga-primary-strong, #115e59);
+    --bs-btn-focus-shadow-rgb: var(--kandaga-primary-rgb, 15, 118, 110);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--kandaga-primary-strong, #115e59);
+    --bs-btn-active-border-color: var(--kandaga-primary-strong, #115e59);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--kandaga-primary, #0f766e);
+    --bs-btn-disabled-border-color: var(--kandaga-primary, #0f766e);
+}
+body.kandaga-public .btn-outline-primary,
+body.kandaga-module .btn-outline-primary {
+    --bs-btn-color: var(--kandaga-primary, #0f766e);
+    --bs-btn-border-color: var(--kandaga-primary, #0f766e);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--kandaga-primary, #0f766e);
+    --bs-btn-hover-border-color: var(--kandaga-primary, #0f766e);
+    --bs-btn-focus-shadow-rgb: var(--kandaga-primary-rgb, 15, 118, 110);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--kandaga-primary-strong, #115e59);
+    --bs-btn-active-border-color: var(--kandaga-primary-strong, #115e59);
+    --bs-btn-disabled-color: var(--kandaga-primary, #0f766e);
+    --bs-btn-disabled-bg: transparent;
+    --bs-btn-disabled-border-color: var(--kandaga-primary, #0f766e);
+}
+body.kandaga-public .btn-primary,
+body.kandaga-public .btn-outline-primary:hover,
+body.kandaga-public .btn-outline-primary:focus-visible,
+body.kandaga-module .btn-primary,
+body.kandaga-module .btn-outline-primary:hover,
+body.kandaga-module .btn-outline-primary:focus-visible {
+    background-color: var(--kandaga-primary, #0f766e) !important;
+    border-color: var(--kandaga-primary, #0f766e) !important;
+    color: #fff !important;
+}
+body.kandaga-public .btn-primary:hover,
+body.kandaga-public .btn-primary:focus-visible,
+body.kandaga-public .btn-primary:active,
+body.kandaga-module .btn-primary:hover,
+body.kandaga-module .btn-primary:focus-visible,
+body.kandaga-module .btn-primary:active {
+    background-color: var(--kandaga-primary-strong, #115e59) !important;
+    border-color: var(--kandaga-primary-strong, #115e59) !important;
+    color: #fff !important;
+}
+body.kandaga-public .btn-outline-primary,
+body.kandaga-module .btn-outline-primary {
+    border-color: var(--kandaga-primary, #0f766e) !important;
+    color: var(--kandaga-primary, #0f766e) !important;
+}
+
+/* Links, focused fields, and interactive surfaces. */
+body.kandaga-public .text-primary,
+body.kandaga-public .link-primary,
+body.kandaga-public a.text-primary,
+body.kandaga-module .text-primary,
+body.kandaga-module .link-primary,
+body.kandaga-module a.text-primary {
+    color: var(--kandaga-primary, #0f766e) !important;
+}
+body.kandaga-public .form-control:focus,
+body.kandaga-public .form-select:focus,
+body.kandaga-public .btn:focus-visible,
+body.kandaga-public .nav-link:focus-visible,
+body.kandaga-public .page-link:focus-visible,
+body.kandaga-public a:focus-visible,
+body.kandaga-module .form-control:focus,
+body.kandaga-module .form-select:focus,
+body.kandaga-module .btn:focus-visible,
+body.kandaga-module .nav-link:focus-visible,
+body.kandaga-module .page-link:focus-visible,
+body.kandaga-module a:focus-visible {
+    border-color: var(--kandaga-primary, #0f766e);
+    box-shadow: 0 0 0 .25rem var(--kandaga-focus-ring, rgba(15, 118, 110, .25));
+}
+body.kandaga-public .form-check-input:checked,
+body.kandaga-module .form-check-input:checked {
+    background-color: var(--kandaga-primary, #0f766e);
+    border-color: var(--kandaga-primary, #0f766e);
+}
+body.kandaga-public .alert-primary,
+body.kandaga-module .alert-primary {
+    background-color: var(--kandaga-primary-soft, #ccfbf1) !important;
+    border-color: var(--kandaga-primary, #0f766e) !important;
+    color: var(--kandaga-primary-strong, #115e59) !important;
+}
+body.kandaga-public .badge.bg-primary,
+body.kandaga-module .badge.bg-primary,
+body.kandaga-public .text-bg-primary,
+body.kandaga-module .text-bg-primary {
+    background-color: var(--kandaga-primary, #0f766e) !important;
+}
+body.kandaga-public .page-link,
+body.kandaga-module .page-link { color: var(--kandaga-primary, #0f766e); }
+body.kandaga-public .page-item.active .page-link,
+body.kandaga-module .page-item.active .page-link,
+body.kandaga-public .nav-pills .nav-link.active,
+body.kandaga-module .nav-pills .nav-link.active,
+body.kandaga-public .dropdown-item.active,
+body.kandaga-module .dropdown-item.active,
+body.kandaga-public .list-group-item.active,
+body.kandaga-module .list-group-item.active {
+    background-color: var(--kandaga-primary, #0f766e) !important;
+    border-color: var(--kandaga-primary, #0f766e) !important;
+    color: #fff !important;
+}
+body.kandaga-public .progress-bar,
+body.kandaga-module .progress-bar {
+    background-color: var(--kandaga-primary, #0f766e) !important;
+}
+
+/* Shared public navbar. style-navbar.css is also corrected at source because
+ * includes/navbar.php loads it from inside the body, after this file. */
 .kandaga-nav .navbar {
     background: #0f172a !important;
-    border-bottom-color: var(--kandaga-primary) !important;
+    border-bottom-color: var(--kandaga-primary, #0f766e) !important;
 }
-.kandaga-nav .nav-item.active .nav-link { background: rgba(15, 118, 110, .24) !important; }
-.kandaga-nav .dropdown-item:hover { background: rgba(15, 118, 110, .22) !important; }
+.kandaga-nav .nav-item.active .nav-link {
+    background: rgba(var(--kandaga-primary-rgb, 15, 118, 110), .24) !important;
+    color: #fff !important;
+}
+.kandaga-nav .nav-link:focus-visible,
+.kandaga-nav .navbar-toggler:focus-visible {
+    box-shadow: 0 0 0 .2rem var(--kandaga-focus-ring, rgba(15, 118, 110, .25)) !important;
+}
+.kandaga-nav .dropdown-item:hover {
+    background: rgba(var(--kandaga-primary-rgb, 15, 118, 110), .22) !important;
+}
 .kandaga-nav .search-pill {
-    background: var(--kandaga-primary) !important;
+    background: var(--kandaga-primary, #0f766e) !important;
+    color: #fff !important;
     box-shadow: none;
 }
-.kandaga-nav .search-pill:hover { box-shadow: 0 0 15px rgba(15, 118, 110, .55) !important; }
-
-body.kandaga-module .btn-primary,
-body.kandaga-public .btn-primary,
-body.kandaga-module .btn-outline-primary:hover,
-body.kandaga-public .btn-outline-primary:hover,
-body.kandaga-module .btn-outline-primary:focus-visible,
-body.kandaga-public .btn-outline-primary:focus-visible {
-    background-color: var(--kandaga-primary) !important;
-    border-color: var(--kandaga-primary) !important;
-    color: #fff !important;
-}
-body.kandaga-module .btn-outline-primary,
-body.kandaga-public .btn-outline-primary {
-    border-color: var(--kandaga-primary) !important;
-    color: var(--kandaga-primary) !important;
-}
-body.kandaga-module .text-primary,
-body.kandaga-public .text-primary,
-body.kandaga-module a.text-primary,
-body.kandaga-public a.text-primary {
-    color: var(--kandaga-primary) !important;
-}
-body.kandaga-module .badge.bg-primary,
-body.kandaga-public .badge.bg-primary {
-    background-color: var(--kandaga-primary) !important;
-}
-body.kandaga-module .page-link,
-body.kandaga-public .page-link { color: var(--kandaga-primary); }
-body.kandaga-module .page-item.active .page-link,
-body.kandaga-public .page-item.active .page-link {
-    background-color: var(--kandaga-primary) !important;
-    border-color: var(--kandaga-primary) !important;
-    color: #fff !important;
+.kandaga-nav .search-pill:hover {
+    box-shadow: 0 0 15px rgba(var(--kandaga-primary-rgb, 15, 118, 110), .55) !important;
 }
 
 /* Header-led pages: replace heavy blue hero blocks with the shared surface. */
-.kandaga-page-head { background: var(--kandaga-card); }
+.kandaga-page-head { background: var(--kandaga-card, #fff); }
 
 /* Specific public modules that still carry older inline accent literals. */
-body.kandaga-module .stat-card-header i.main-icon { color: var(--kandaga-primary-soft) !important; }
+body.kandaga-module .stat-card-header i.main-icon { color: var(--kandaga-primary-bright, #14b8a6) !important; }
 body.kandaga-module .stat-card .nav-link.active,
-body.kandaga-module .research-status-detail { color: var(--kandaga-primary) !important; }
-body.kandaga-module .btn-zoom-stat:hover,
+body.kandaga-module .research-status-detail { color: var(--kandaga-primary, #0f766e) !important; }
+body.kandaga-module .btn-zoom-stat:hover {
+    background: var(--kandaga-primary, #0f766e) !important;
+    border-color: var(--kandaga-primary, #0f766e) !important;
+    color: #fff !important;
+}
 body.kandaga-module .badge-count,
-body.kandaga-module .research-status-title i { color: #fff !important; }
-body.kandaga-module .btn-zoom-stat:hover,
-body.kandaga-module .badge-count,
-body.kandaga-module .research-status-title i,
+body.kandaga-module .research-status-title i {
+    background: var(--kandaga-primary-soft, #ccfbf1) !important;
+    color: var(--kandaga-primary-strong, #115e59) !important;
+}
 body.kandaga-module .research-progress-related,
-body.kandaga-module .research-detail-bar span:not(.muted) { background: var(--kandaga-primary) !important; }
+body.kandaga-module .research-detail-bar span:not(.muted) {
+    background: var(--kandaga-primary, #0f766e) !important;
+}
+body.kandaga-module .research-status-legend .related-dot { background: var(--kandaga-primary, #0f766e) !important; }
 body.kandaga-module .research-status-detail {
-    border-color: var(--kandaga-border-strong) !important;
-    background: var(--kandaga-card) !important;
+    border-color: var(--kandaga-border-strong, #cbd5e1) !important;
+    background: var(--kandaga-card, #fff) !important;
 }
 body.kandaga-module .research-status-detail:hover,
 body.kandaga-module .research-status-detail:focus {
-    background: var(--kandaga-primary-soft) !important;
-    border-color: var(--kandaga-primary) !important;
-    color: var(--kandaga-primary-strong) !important;
+    background: var(--kandaga-primary-soft, #ccfbf1) !important;
+    border-color: var(--kandaga-primary, #0f766e) !important;
+    color: var(--kandaga-primary-strong, #115e59) !important;
 }
 body.kandaga-module .country-meta i,
 body.kandaga-module .modal-meta-item i,
-body.kandaga-module .badge-kurasi,
-body.kandaga-module .btn-koleksi-action { color: var(--kandaga-primary) !important; }
-body.kandaga-module .badge-kurasi { background: var(--kandaga-primary) !important; }
-body.kandaga-module .btn-detail-trigger:hover { background: var(--kandaga-primary) !important; }
-body.kandaga-module .catalog-heading { border-left-color: var(--kandaga-primary) !important; }
-body.kandaga-module .catalog-count { color: var(--kandaga-primary) !important; }
-body.kandaga-module .catalog-apsa { background: var(--kandaga-primary-soft) !important; color: var(--kandaga-primary-strong) !important; }
-body.kandaga-module .alert-notice { border-left-color: var(--kandaga-primary) !important; }
-body.kandaga-module .wrapper-disclaimer h4 i { color: var(--kandaga-primary) !important; }
+body.kandaga-module .btn-koleksi-action { color: var(--kandaga-primary, #0f766e) !important; }
+body.kandaga-module .badge-kurasi {
+    background: var(--kandaga-primary, #0f766e) !important;
+    color: #fff !important;
+}
+body.kandaga-module .btn-detail-trigger:hover { background: var(--kandaga-primary, #0f766e) !important; }
+body.kandaga-module .catalog-heading { border-left-color: var(--kandaga-primary, #0f766e) !important; }
+body.kandaga-module .catalog-count { color: var(--kandaga-primary, #0f766e) !important; }
+body.kandaga-module .catalog-apsa {
+    background: var(--kandaga-primary-soft, #ccfbf1) !important;
+    border-left-color: var(--kandaga-primary, #0f766e) !important;
+    color: var(--kandaga-primary-strong, #115e59) !important;
+}
+body.kandaga-module .alert-notice { border-left-color: var(--kandaga-primary, #0f766e) !important; }
+body.kandaga-module .wrapper-disclaimer h4 i { color: var(--kandaga-primary, #0f766e) !important; }
 
 @media (max-width: 767.98px) {
     .kandaga-nav .navbar-brand img { height: 28px; }

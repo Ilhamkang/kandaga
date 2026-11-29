@@ -17,7 +17,7 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 
 <div class="login-card">
     <img src="<?= BASE_URL ?>/assets/images/favicon.png" alt="Logo" class="brand-logo">
-    <h5 class="text-center mb-4" style="color:#0f2042; font-weight:800;">Daftar Kontributor</h5>
+    <h5 class="text-center mb-4" style="color:var(--kandaga-heading, #0f172a); font-weight:800;">Daftar Kontributor</h5>
 
     <form id="registerForm">
         <div class="mb-3">
@@ -71,7 +71,7 @@ if (session_status() === PHP_SESSION_NONE) session_start();
     </form>
 
     <div class="text-center mt-3">
-        <a href="<?= BASE_URL ?>/login.php" class="text-decoration-none" style="color:#0f2042; font-size:0.8rem;">
+        <a href="<?= BASE_URL ?>/login.php" class="text-decoration-none" style="color:var(--kandaga-heading, #0f172a); font-size:0.8rem;">
             <i class="fa-solid fa-arrow-left"></i> Kembali ke Login
         </a>
     </div>

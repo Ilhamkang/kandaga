@@ -70,7 +70,7 @@ function get_summary($konten, $limit = 20) {
     <style>
         .article-meta { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; margin-bottom: 25px; color: #64748b; }
         .badge-category { font-weight: 700; text-transform: uppercase; font-size: 0.75rem; padding: 5px 10px; border-radius: 6px; }
-        .badge-berita { background-color: #e0f2fe; color: #0369a1; }
+        .badge-berita { background-color: var(--kandaga-primary-soft, #ccfbf1); color: var(--kandaga-primary-strong, #115e59); }
         .badge-kegiatan { background-color: #fef3c7; color: #b45309; }
         .badge-artikel { background-color: #dcfce7; color: #15803d; }
         .badge-default { background-color: #f1f5f9; color: #475569; }

@@ -42,6 +42,29 @@ if (!function_exists('kandagaAccessOptionsMarkup')) {
     }
 }
 
+if (!function_exists('kandagaAccessSchemaReady')) {
+    /**
+     * The editor writes four access-metadata columns introduced by migration
+     * 020. Check them before building the UPDATE so an unmigrated database
+     * returns a clear, actionable error instead of a blind SQL exception.
+     */
+    function kandagaAccessSchemaReady(mysqli $conn): bool
+    {
+        static $ready = null;
+        if ($ready !== null) return $ready;
+        $stmt = $conn->prepare(
+            'SELECT COUNT(*) AS n FROM information_schema.columns
+             WHERE table_schema = DATABASE() AND table_name = "katalog"
+               AND column_name IN ("mode_akses_fisik", "pihak_kontak", "status_arsip_digital", "keterangan_arsip_digital")'
+        );
+        if (!$stmt) return false;
+        $stmt->execute();
+        $ready = (int)$stmt->get_result()->fetch_assoc()['n'] === 4;
+        $stmt->close();
+        return $ready;
+    }
+}
+
 if (!function_exists('kandagaHasDigitalArchiveLink')) {
     function kandagaHasDigitalArchiveLink(array $row): bool
     {

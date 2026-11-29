@@ -1,5 +1,5 @@
 <?php
-/** Centralized SEO metadata for public Kandaga pages. */
+/** Centralized SEO and social-preview metadata for public Kandaga pages. */
 if (!defined('BASE_URL')) { return; }
 
 if (!function_exists('kandagaSeoEscape')) {
@@ -8,7 +8,12 @@ if (!function_exists('kandagaSeoEscape')) {
     }
     function kandagaSeoAbsoluteUrl(string $url): string {
         if (preg_match('~^https?://~i', $url)) return $url;
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $forwarded = strtolower(trim((string)(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0] ?? '')));
+        if ($forwarded === 'https' || $forwarded === 'http') {
+            $scheme = $forwarded;
+        } else {
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        }
         return $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? '') . '/' . ltrim($url, '/');
     }
     function kandagaSeoDescription(string $value, string $fallback): string {
@@ -22,8 +27,27 @@ $seoType = $seoType ?? 'website';
 $seoTitle = trim((string)($seoTitle ?? 'KANDAGA — Katalog Naskah Sunda'));
 $seoDescription = kandagaSeoDescription((string)($seoDescription ?? ''), 'Katalog digital manuskrip dan pengetahuan pernaskahan Sunda.');
 $seoUrl = kandagaSeoAbsoluteUrl((string)($seoUrl ?? (BASE_URL . '/')));
+
+$seoImageSize = $seoImageSize ?? [];
+if (!is_array($seoImageSize)) { $seoImageSize = []; }
+$seoImageWidth = (int)($seoImageSize[0] ?? 0);
+$seoImageHeight = (int)($seoImageSize[1] ?? 0);
 $seoImage = trim((string)($seoImage ?? ''));
-if ($seoImage !== '') $seoImage = kandagaSeoAbsoluteUrl($seoImage);
+if ($seoImage !== '') {
+    $seoImage = kandagaSeoAbsoluteUrl($seoImage);
+} else {
+    $fallbackFile = defined('ROOT_PATH') ? ROOT_PATH . '/assets/images/msc-placeholder.png' : '';
+    if ($fallbackFile !== '' && is_file($fallbackFile)) {
+        $seoImage = kandagaSeoAbsoluteUrl(BASE_URL . '/assets/images/msc-placeholder.png');
+        if ($seoImageWidth <= 0 || $seoImageHeight <= 0) {
+            $fallbackDims = @getimagesize($fallbackFile);
+            if (is_array($fallbackDims)) {
+                $seoImageWidth = (int)$fallbackDims[0];
+                $seoImageHeight = (int)$fallbackDims[1];
+            }
+        }
+    }
+}
 ?>
 <meta name="description" content="<?= kandagaSeoEscape($seoDescription) ?>">
 <link rel="canonical" href="<?= kandagaSeoEscape($seoUrl) ?>">
@@ -31,12 +55,24 @@ if ($seoImage !== '') $seoImage = kandagaSeoAbsoluteUrl($seoImage);
 <meta property="og:description" content="<?= kandagaSeoEscape($seoDescription) ?>">
 <meta property="og:url" content="<?= kandagaSeoEscape($seoUrl) ?>">
 <meta property="og:type" content="<?= kandagaSeoEscape($seoType === 'manuscript' ? 'article' : 'website') ?>">
-<?php if ($seoImage !== ''): ?><meta property="og:image" content="<?= kandagaSeoEscape($seoImage) ?>">
+<?php if ($seoImage !== ''): ?>
+<meta property="og:image" content="<?= kandagaSeoEscape($seoImage) ?>">
+<?php if (preg_match('~^https://~i', $seoImage)): ?>
+<meta property="og:image:secure_url" content="<?= kandagaSeoEscape($seoImage) ?>">
+<?php endif; ?>
+<?php if ($seoImageWidth > 0 && $seoImageHeight > 0): ?>
+<meta property="og:image:width" content="<?= $seoImageWidth ?>">
+<meta property="og:image:height" content="<?= $seoImageHeight ?>">
+<?php endif; ?>
 <meta property="og:image:alt" content="<?= kandagaSeoEscape($seoTitle) ?>">
-<?php endif; ?><meta name="twitter:card" content="summary_large_image">
+<?php endif; ?>
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="<?= kandagaSeoEscape($seoTitle) ?>">
 <meta name="twitter:description" content="<?= kandagaSeoEscape($seoDescription) ?>">
-<?php if ($seoImage !== ''): ?><meta name="twitter:image" content="<?= kandagaSeoEscape($seoImage) ?>"><?php endif; ?>
+<?php if ($seoImage !== ''): ?>
+<meta name="twitter:image" content="<?= kandagaSeoEscape($seoImage) ?>">
+<meta name="twitter:image:alt" content="<?= kandagaSeoEscape($seoTitle) ?>">
+<?php endif; ?>
 <?php if ($seoType === 'manuscript' && !empty($row) && is_array($row)):
     $schema = [
         '@context' => 'https://schema.org',

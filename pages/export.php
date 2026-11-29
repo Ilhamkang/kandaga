@@ -70,8 +70,8 @@ $string_alas_tulis = getNamaRelasi($conn, 'tb_alas_tulis', 'naskah_alas_tulis', 
         .table-detail td { border-top: none; }
         .table-detail tr { border-bottom: 1px solid #f1f5f9; }
         .export-box { background-color: #f1f5f9; border-radius: 8px; padding: 15px 20px; margin-top: 30px; }
-        .btn-export-link { font-weight: 500; color: #1e40af; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-        .btn-export-link:hover { color: #1d4ed8; text-decoration: underline; }
+        .btn-export-link { font-weight: 500; color: var(--kandaga-primary, #0f766e); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-export-link:hover { color: var(--kandaga-primary-strong, #115e59); text-decoration: underline; }
     </style>
 <?php include __DIR__ . '/../includes/module-head.php'; ?>
 </head>

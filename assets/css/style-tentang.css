@@ -123,15 +123,15 @@
     align-items: center;
     padding: .35rem .75rem;
     border-radius: 999px;
-    background: #eef2ff;
-    color: #3730a3;
+    background: var(--kandaga-primary-soft, #ccfbf1);
+    color: var(--kandaga-primary-strong, #115e59);
     font-size: .78rem;
     font-weight: 600;
     letter-spacing: .02em;
 }
 
 .kandaga-about-page .roadmap-list {
-    border-left: 2px solid #e0e7ff;
+    border-left: 2px solid var(--kandaga-primary-soft, #ccfbf1);
     padding-left: 0;
 }
 
@@ -150,7 +150,7 @@
 .kandaga-about-page .roadmap-year {
     flex: 0 0 58px;
     font-weight: 700;
-    color: #0d6efd;
+    color: var(--kandaga-primary, #0f766e);
 }
 
 .kandaga-about-page .support-note {

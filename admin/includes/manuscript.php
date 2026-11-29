@@ -62,6 +62,9 @@ function kandagaSaveManuscript($editing = false) {
         $id = $editing ? filter_var($_POST['id'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : 0;
         if ($editing && !$id) throw new InvalidArgumentException('ID naskah tidak valid.');
         $fields = ['judul', 'id_lokasi', 'kode_inventaris', 'deskripsi_fisik', 'deskripsi_isi', 'kata_kunci', 'riwayat_naskah', 'penyedia_akses', 'url_web', 'url_repositori', 'iiif_manifest', 'url_pdf', 'url_gambar_eksternal', 'mode_akses_fisik', 'pihak_kontak', 'status_arsip_digital', 'keterangan_arsip_digital'];
+        if (!kandagaAccessSchemaReady($conn)) {
+            throw new InvalidArgumentException('Database belum mendukung metadata akses naskah. Jalankan migrasi 020_catalog_access_metadata.sql sebelum menyimpan.');
+        }
         $values = [];
         foreach ($fields as $field) {
             if (isset($_POST[$field]) && !is_string($_POST[$field])) throw new InvalidArgumentException('Format ' . $field . ' tidak valid.');
@@ -88,7 +91,7 @@ function kandagaSaveManuscript($editing = false) {
         $conn->begin_transaction(); $transaction = true;
         $old = null;
         if ($editing) {
-            $stmt = $conn->prepare('SELECT id_lokasi, gambar, url_gambar_eksternal FROM katalog WHERE id = ? FOR UPDATE');
+            $stmt = $conn->prepare('SELECT id_lokasi, gambar, url_gambar_eksternal, penginput_awal, penyunting_terakhir FROM katalog WHERE id = ? FOR UPDATE');
             $stmt->bind_param('i', $id); $stmt->execute(); $old = $stmt->get_result()->fetch_assoc();
             if (!$old) throw new InvalidArgumentException('Naskah tidak ditemukan.');
         }

@@ -64,8 +64,8 @@ include __DIR__ . '/includes/navbar.php';
 </div>
 
 <div id="kandaga-loader">
-    <div style="width:40px; height:40px; border:4px solid #f3f3f3; border-top:4px solid #2563eb; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
-    <span style="margin-top:10px; font-weight:600; color:#2563eb;">Memuat Konten...</span>
+    <div style="width:40px; height:40px; border:4px solid #f3f3f3; border-top:4px solid var(--kandaga-primary, #0f766e); border-radius:50%; animation:spin 0.8s linear infinite;"></div>
+    <span style="margin-top:10px; font-weight:600; color:var(--kandaga-primary, #0f766e);">Memuat Konten...</span>
 </div>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>

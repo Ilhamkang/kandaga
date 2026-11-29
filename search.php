@@ -11,6 +11,116 @@ require_once __DIR__ . '/includes/digital-access.php';
 require_once __DIR__ . '/includes/version.php';
 require_once __DIR__ . '/includes/public-page-header.php';
 
+if (!function_exists('kandagaCollectFilterOptions')) {
+    /**
+     * Build every advanced-search option list from actual database relations.
+     * For each dimension, constraints from the other selected dimensions are
+     * applied, so impossible combinations never appear as choices.
+     *
+     * @return array<string, array<int, array{id:int,nama:string,jumlah:int}>>
+     */
+    function kandagaCollectFilterOptions(mysqli $conn, array $query): array
+    {
+        $definitions = [
+            'aksara' => ['id' => 'id_aksara', 'name' => 'nama_aksara', 'master' => 'tb_aksara', 'alias' => 'a', 'relation' => 'naskah_aksara', 'relation_column' => 'id_aksara'],
+            'bahasa' => ['id' => 'id_bahasa', 'name' => 'nama_bahasa', 'master' => 'tb_bahasa', 'alias' => 'b', 'relation' => 'naskah_bahasa', 'relation_column' => 'id_bahasa'],
+            'alas_tulis' => ['id' => 'id_alas_tulis', 'name' => 'nama_alas_tulis', 'master' => 'tb_alas_tulis', 'alias' => 'm', 'relation' => 'naskah_alas_tulis', 'relation_column' => 'id_alas_tulis'],
+            'id_lokasi' => ['id' => 'id_lokasi', 'name' => 'nama_tempat', 'master' => 'tb_lokasi', 'alias' => 'l', 'relation' => null, 'relation_column' => null],
+        ];
+
+        $selected = [];
+        foreach ($definitions as $param => $definition) {
+            $id = filter_var($query[$param] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $selected[$param] = $id === false ? null : (int)$id;
+        }
+
+        $keyword = trim((string)($query['search'] ?? ''));
+        $like = '%' . $keyword . '%';
+        $sets = [];
+
+        foreach ($definitions as $param => $definition) {
+            $conditions = [];
+            $params = [];
+            $types = '';
+
+            foreach ($definitions as $otherParam => $otherDefinition) {
+                if ($otherParam === $param || $selected[$otherParam] === null) continue;
+                if ($otherParam === 'id_lokasi') {
+                    $conditions[] = 'k.id_lokasi = ?';
+                } else {
+                    $conditions[] = 'EXISTS (SELECT 1 FROM ' . $otherDefinition['relation'] . ' rel_' . $otherParam
+                        . ' WHERE rel_' . $otherParam . '.id_naskah = k.id AND rel_' . $otherParam . '.' . $otherDefinition['relation_column'] . ' = ?)';
+                }
+                $params[] = $selected[$otherParam];
+                $types .= 'i';
+            }
+
+            if ($keyword !== '') {
+                $conditions[] = "(k.judul LIKE ? OR l.nama_tempat LIKE ? OR l.negara LIKE ? OR k.kode_inventaris LIKE ? OR k.riwayat_naskah LIKE ? OR k.deskripsi_fisik LIKE ? OR k.deskripsi_isi LIKE ? OR k.kata_kunci LIKE ? OR EXISTS (SELECT 1 FROM naskah_aksara na JOIN tb_aksara a ON a.id_aksara = na.id_aksara WHERE na.id_naskah = k.id AND a.nama_aksara LIKE ?) OR EXISTS (SELECT 1 FROM naskah_bahasa nb JOIN tb_bahasa b ON b.id_bahasa = nb.id_bahasa WHERE nb.id_naskah = k.id AND b.nama_bahasa LIKE ?) OR EXISTS (SELECT 1 FROM naskah_alas_tulis nat JOIN tb_alas_tulis at ON at.id_alas_tulis = nat.id_alas_tulis WHERE nat.id_naskah = k.id AND at.nama_alas_tulis LIKE ?))";
+                for ($i = 0; $i < 11; $i++) { $params[] = $like; $types .= 's'; }
+            }
+
+            $where = $conditions ? implode(' AND ', $conditions) : '1=1';
+
+            if ($definition['relation'] !== null) {
+                $sql = 'SELECT ' . $definition['alias'] . '.' . $definition['id'] . ' AS id, '
+                    . $definition['alias'] . '.' . $definition['name'] . ' AS nama, COUNT(DISTINCT k.id) AS jumlah '
+                    . 'FROM ' . $definition['master'] . ' ' . $definition['alias'] . ' '
+                    . 'JOIN ' . $definition['relation'] . ' rel_self ON rel_self.' . $definition['relation_column'] . ' = ' . $definition['alias'] . '.' . $definition['id'] . ' '
+                    . 'JOIN katalog k ON k.id = rel_self.id_naskah '
+                    . 'LEFT JOIN tb_lokasi l ON l.id_lokasi = k.id_lokasi '
+                    . 'WHERE ' . $where . ' '
+                    . 'GROUP BY ' . $definition['alias'] . '.' . $definition['id'] . ', ' . $definition['alias'] . '.' . $definition['name'] . ' '
+                    . 'ORDER BY ' . $definition['alias'] . '.' . $definition['name'];
+            } else {
+                $sql = 'SELECT l.id_lokasi AS id, l.nama_tempat AS nama, COUNT(DISTINCT k.id) AS jumlah '
+                    . 'FROM tb_lokasi l JOIN katalog k ON k.id_lokasi = l.id_lokasi '
+                    . 'WHERE ' . $where . ' GROUP BY l.id_lokasi, l.nama_tempat ORDER BY l.nama_tempat';
+            }
+
+            $stmt = mysqli_prepare($conn, $sql);
+            if (!$stmt) throw new RuntimeException('Gagal menyiapkan opsi filter.');
+            if ($params) mysqli_stmt_bind_param($stmt, $types, ...$params);
+            mysqli_stmt_execute($stmt);
+            $res = mysqli_stmt_get_result($stmt);
+
+            $options = [];
+            while ($row = mysqli_fetch_assoc($res)) {
+                $options[(int)$row['id']] = ['id' => (int)$row['id'], 'nama' => (string)$row['nama'], 'jumlah' => (int)$row['jumlah']];
+            }
+            mysqli_stmt_close($stmt);
+
+            // Keep the current value visible even when another selection makes it
+            // impossible, so the user can see and undo a conflicting URL state.
+            if ($selected[$param] !== null && !isset($options[$selected[$param]])) {
+                $stmtName = mysqli_prepare($conn, 'SELECT ' . $definition['name'] . ' AS nama FROM ' . $definition['master'] . ' WHERE ' . $definition['id'] . ' = ?');
+                mysqli_stmt_bind_param($stmtName, 'i', $selected[$param]);
+                mysqli_stmt_execute($stmtName);
+                $fallback = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtName));
+                mysqli_stmt_close($stmtName);
+                $options[$selected[$param]] = ['id' => $selected[$param], 'nama' => $fallback['nama'] ?? ('#' . $selected[$param]), 'jumlah' => 0];
+            }
+
+            $sets[$param] = array_values($options);
+            usort($sets[$param], static function ($a, $b) { return strcasecmp($a['nama'], $b['nama']); });
+        }
+
+        return $sets;
+    }
+}
+
+if (isset($_GET['filter_options'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    try {
+        echo json_encode(['options' => kandagaCollectFilterOptions($conn, $_GET)], JSON_UNESCAPED_UNICODE);
+    } catch (Throwable $error) {
+        http_response_code(500);
+        echo json_encode(['options' => [], 'error' => 'Opsi filter tidak tersedia.'], JSON_UNESCAPED_UNICODE);
+    }
+    exit;
+}
+
 $kandagaSearchSubmitToken=is_string($_GET['search_submit']??null) && preg_match('/^[a-f0-9]{32}$/',$_GET['search_submit']) ? $_GET['search_submit'] : null;
 unset($_GET['search_submit']);
 // --- 1. PENGATURAN PAGINATION ---
@@ -39,6 +149,7 @@ $s_lembaga      = $_GET['id_lokasi'] ?? '';
 $sortOrder      = (isset($_GET['sort']) && $_GET['sort'] == 'asc') ? "ASC" : "DESC";
 
 $hasActiveFilters = !empty($search_keyword) || !empty($s_aksara) || !empty($s_bahasa) || !empty($s_alas) || !empty($s_lembaga);
+$filterOptions = kandagaCollectFilterOptions($conn, $_GET);
 
 // --- 3. BANGUN WHERE CLAUSE DINAMIS ---
 $conditions = [];
@@ -76,49 +187,84 @@ mysqli_stmt_bind_param($stmtMain, $types . "ii", ...$finalParams);
 mysqli_stmt_execute($stmtMain);
 $result = mysqli_stmt_get_result($stmtMain);
 
-// --- 6. FUNGSI HELPER ---
-function dapatkanKoleksiNama($conn, $sql, $id_naskah) {
-    $stmt = mysqli_prepare($conn, $sql);
-    mysqli_stmt_bind_param($stmt, "i", $id_naskah);
-    mysqli_stmt_execute($stmt);
-    $res = mysqli_stmt_get_result($stmt);
-    $arr = [];
-    while ($row = mysqli_fetch_assoc($res)) { $arr[] = $row['nama_field']; }
-    return !empty($arr) ? implode(', ', $arr) : '-';
+// --- 6. METADATA RINGKAS: SATU QUERY UNTUK SEMUA BARIS HALAMAN INI ---
+$rows = [];
+while ($rowResult = mysqli_fetch_assoc($result)) { $rows[] = $rowResult; }
+
+$metadataById = [];
+if (!empty($rows)) {
+    $ids = array_values(array_unique(array_map('intval', array_column($rows, 'id'))));
+    $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+    $typeMeta = str_repeat('i', count($ids));
+    $sqlMeta = "SELECT id_naskah, jenis, nama FROM (
+                    SELECT nb.id_naskah, 'bahasa' AS jenis, b.nama_bahasa AS nama
+                      FROM naskah_bahasa nb JOIN tb_bahasa b ON b.id_bahasa = nb.id_bahasa
+                     WHERE nb.id_naskah IN ($placeholders)
+                    UNION ALL
+                    SELECT na.id_naskah, 'aksara' AS jenis, a.nama_aksara AS nama
+                      FROM naskah_aksara na JOIN tb_aksara a ON a.id_aksara = na.id_aksara
+                     WHERE na.id_naskah IN ($placeholders)
+                    UNION ALL
+                    SELECT nat.id_naskah, 'alas_tulis' AS jenis, m.nama_alas_tulis AS nama
+                      FROM naskah_alas_tulis nat JOIN tb_alas_tulis m ON m.id_alas_tulis = nat.id_alas_tulis
+                     WHERE nat.id_naskah IN ($placeholders)
+                ) AS meta ORDER BY id_naskah, jenis, nama";
+    $stmtMeta = mysqli_prepare($conn, $sqlMeta);
+    if ($stmtMeta) {
+        $metaParams = array_merge($ids, $ids, $ids);
+        mysqli_stmt_bind_param($stmtMeta, $typeMeta . $typeMeta . $typeMeta, ...$metaParams);
+        mysqli_stmt_execute($stmtMeta);
+        $resMeta = mysqli_stmt_get_result($stmtMeta);
+        $rawMeta = [];
+        while ($m = mysqli_fetch_assoc($resMeta)) {
+            $rawMeta[(int)$m['id_naskah']][$m['jenis']][] = $m['nama'];
+        }
+        mysqli_stmt_close($stmtMeta);
+
+        foreach ($rawMeta as $idMeta => $byJenis) {
+            $metadataById[$idMeta] = [
+                'bahasa' => !empty($byJenis['bahasa']) ? implode(', ', array_values(array_unique($byJenis['bahasa']))) : '-',
+                'aksara' => !empty($byJenis['aksara']) ? implode(', ', array_values(array_unique($byJenis['aksara']))) : '-',
+                'alas_tulis' => !empty($byJenis['alas_tulis']) ? implode(', ', array_values(array_unique($byJenis['alas_tulis']))) : '-',
+            ];
+        }
+    }
 }
 
-function tampilkanKategoriModern($conn, $sql, $getParam, $label) {
-    $res = mysqli_query($conn, $sql);
-    if ($res && mysqli_num_rows($res) > 0) {
+$metaOf = static function (int $id) use ($metadataById): array {
+    return $metadataById[$id] ?? ['bahasa' => '-', 'aksara' => '-', 'alas_tulis' => '-'];
+};
+
+function tampilkanKategoriModern(array $options, $getParam, $label) {
+    if (!empty($options)) {
         $collapseId = "collapse" . str_replace(' ', '', $label);
         echo "<div class='category-header d-flex justify-content-between align-items-center' data-bs-toggle='collapse' data-bs-target='#$collapseId' style='cursor:pointer;'>
                 <span>$label</span><i class='fa-solid fa-chevron-down small text-muted'></i>
               </div>";
         echo "<div class='collapse show' id='$collapseId'><ul class='list-group list-group-flush mb-2'>";
-        while ($row = mysqli_fetch_assoc($res)) {
-            $nilaiTampil = htmlspecialchars($row['nama_tampil']);
-            $nilaiKirim  = $row['id_kirim'];
+        foreach ($options as $option) {
+            $nilaiTampil = htmlspecialchars((string)$option['nama'], ENT_QUOTES, 'UTF-8');
+            $nilaiKirim  = (int)$option['id'];
             $p = $_GET; $p[$getParam] = $nilaiKirim; $p['page'] = 1;
             $link = "?" . http_build_query($p);
-            $isActive = (isset($_GET[$getParam]) && $_GET[$getParam] == $nilaiKirim);
+            $isActive = (isset($_GET[$getParam]) && (int)$_GET[$getParam] === $nilaiKirim);
             $activeStyle = $isActive ? 'fw-bold text-primary bg-light' : '';
             echo "<li class='list-group-item $activeStyle'>
                     <a href='$link' class='w-100 d-flex justify-content-between align-items-center' style='text-decoration:none;' title='$nilaiTampil'>
                         <span class='text-truncate pe-2'>$nilaiTampil</span>
-                        <span class='badge text-dark rounded-pill shadow-sm'>{$row['jumlah']}</span>
+                        <span class='badge text-dark rounded-pill shadow-sm'>" . (int)$option['jumlah'] . "</span>
                     </a>
                   </li>";
         } echo "</ul></div>";
     }
 }
 
-function tampilkanPilihanFilterMobile($conn, $sql, $param, $label, $selected) {
-    $res = mysqli_query($conn, $sql);
+function tampilkanPilihanFilterMobile($param, $label, array $options, $selected) {
     echo '<div class="mb-3"><label class="small fw-bold text-muted mb-1">' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</label><select name="' . htmlspecialchars($param, ENT_QUOTES, 'UTF-8') . '" class="form-select form-select-sm">';
     echo '<option value="">Semua</option>';
-    if ($res) while ($option = mysqli_fetch_assoc($res)) {
-        $value = (string)$option['id_kirim'];
-        echo '<option value="' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '"' . ((string)$selected === $value ? ' selected' : '') . '>' . htmlspecialchars($option['nama_tampil'], ENT_QUOTES, 'UTF-8') . ' (' . (int)$option['jumlah'] . ')</option>';
+    foreach ($options as $option) {
+        $value = (string)$option['id'];
+        echo '<option value="' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '"' . ((string)$selected === $value ? ' selected' : '') . '>' . htmlspecialchars((string)$option['nama'], ENT_QUOTES, 'UTF-8') . ' (' . (int)$option['jumlah'] . ')</option>';
     }
     echo '</select></div>';
 }
@@ -160,19 +306,32 @@ function tampilkanPilihanFilterMobile($conn, $sql, $param, $label, $selected) {
         $headerHidden[$key] = (string)$value;
     }
     $headerHidden['search_submit'] = bin2hex(random_bytes(16));
-    kandagaPublicHeader(
-        'Eksplorasi Katalog Naskah',
-        'fa-magnifying-glass',
-        'Telusuri naskah berdasarkan judul, bahasa, aksara, lokasi, dan metadata lainnya.',
-        kandagaPublicSearchActions(BASE_URL . '/search.php', $search_keyword, $headerHidden, 'Cari naskah...', 'kandagaSearchHeaderForm', 'Cari naskah'),
-        'Pencarian'
-    );
+
+    ob_start();
+    $activeFilters = ['search' => 'Keyword', 'aksara' => 'Aksara', 'bahasa' => 'Bahasa', 'alas_tulis' => 'Bahan', 'id_lokasi' => 'Lembaga'];
+    foreach ($activeFilters as $key => $label) {
+        if (!empty($_GET[$key])) {
+            $val = (string)$_GET[$key];
+            if ($key == 'id_lokasi') { $get = mysqli_query($conn, "SELECT nama_tempat FROM tb_lokasi WHERE id_lokasi = '$val'"); $val = mysqli_fetch_assoc($get)['nama_tempat'] ?? 'Lokasi'; }
+            elseif ($key == 'aksara') { $get = mysqli_query($conn, "SELECT nama_aksara FROM tb_aksara WHERE id_aksara = '$val'"); $val = mysqli_fetch_assoc($get)['nama_aksara'] ?? 'Aksara'; }
+            elseif ($key == 'bahasa') { $get = mysqli_query($conn, "SELECT nama_bahasa FROM tb_bahasa WHERE id_bahasa = '$val'"); $val = mysqli_fetch_assoc($get)['nama_bahasa'] ?? 'Bahasa'; }
+            elseif ($key == 'alas_tulis') { $get = mysqli_query($conn, "SELECT nama_alas_tulis FROM tb_alas_tulis WHERE id_alas_tulis = '$val'"); $val = mysqli_fetch_assoc($get)['nama_alas_tulis'] ?? 'Bahan'; }
+
+            $val = htmlspecialchars($val, ENT_QUOTES, 'UTF-8');
+            $tmp = $_GET; unset($tmp[$key]); $tmp['page'] = 1;
+            $remLink = "?" . http_build_query($tmp);
+            echo "<span class='filter-badge me-2 mb-2'>$label: <strong>$val</strong> <a href='$remLink'><i class='fa-solid fa-circle-xmark'></i></a></span>";
+        }
+    }
+    $searchHeroChips = ob_get_clean();
+
+    kandagaSearchHero(BASE_URL . '/search.php', (string)$search_keyword, $headerHidden, $searchHeroChips);
     ?>
 
     <div class="container mb-5 mt-4">
         <div class="row">
             <div class="col-md-3">
-                <button class="btn btn-outline-primary w-100 d-md-none mb-3" type="button" data-bs-toggle="modal" data-bs-target="#mobileSearchFilters" data-bs-backdrop="static" data-bs-keyboard="false"><i class="fa-solid fa-sliders me-2"></i>Kategori dan filter</button>
+                <button class="btn btn-outline-primary w-100 d-md-none mb-3" type="button" data-bs-toggle="modal" data-bs-target="#searchFiltersModal" data-bs-backdrop="static" data-bs-keyboard="false"><i class="fa-solid fa-sliders me-2"></i>Kategori dan filter</button>
                 <div id="searchCategoryPanel" class="collapse d-md-block bg-white rounded-lg shadow-sm border p-2 mb-4 sticky-top" style="top: 20px;">
                     <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
                         <span class="fw-bold small">KATEGORI</span>
@@ -180,20 +339,20 @@ function tampilkanPilihanFilterMobile($conn, $sql, $param, $label, $selected) {
                     </div>
                     <ul class="list-group list-group-flush">
                         <?php
-                        tampilkanKategoriModern($conn, "SELECT l.nama_tempat AS nama_tampil, l.id_lokasi AS id_kirim, COUNT(k.id) as jumlah FROM tb_lokasi l JOIN katalog k ON l.id_lokasi = k.id_lokasi GROUP BY l.id_lokasi, l.nama_tempat ORDER BY jumlah DESC", 'id_lokasi', 'Penyimpan');
-                        tampilkanKategoriModern($conn, "SELECT am.nama_alas_tulis AS nama_tampil, am.id_alas_tulis AS id_kirim, COUNT(nat.id_naskah) AS jumlah FROM tb_alas_tulis am JOIN naskah_alas_tulis nat ON am.id_alas_tulis = nat.id_alas_tulis JOIN katalog kCount ON kCount.id = nat.id_naskah GROUP BY am.id_alas_tulis, am.nama_alas_tulis ORDER BY jumlah DESC", 'alas_tulis', 'Alas Tulis');
-                        tampilkanKategoriModern($conn, "SELECT ak.nama_aksara AS nama_tampil, ak.id_aksara AS id_kirim, COUNT(na.id_naskah) AS jumlah FROM tb_aksara ak JOIN naskah_aksara na ON ak.id_aksara = na.id_aksara JOIN katalog kCount ON kCount.id = na.id_naskah GROUP BY ak.id_aksara, ak.nama_aksara ORDER BY jumlah DESC", 'aksara', 'Aksara');
-                        tampilkanKategoriModern($conn, "SELECT bh.nama_bahasa AS nama_tampil, bh.id_bahasa AS id_kirim, COUNT(nb.id_naskah) AS jumlah FROM tb_bahasa bh JOIN naskah_bahasa nb ON bh.id_bahasa = nb.id_bahasa JOIN katalog kCount ON kCount.id = nb.id_naskah GROUP BY bh.id_bahasa, bh.nama_bahasa ORDER BY jumlah DESC", 'bahasa', 'Bahasa');
+                        tampilkanKategoriModern($filterOptions['id_lokasi'], 'id_lokasi', 'Penyimpan');
+                        tampilkanKategoriModern($filterOptions['alas_tulis'], 'alas_tulis', 'Alas Tulis');
+                        tampilkanKategoriModern($filterOptions['aksara'], 'aksara', 'Aksara');
+                        tampilkanKategoriModern($filterOptions['bahasa'], 'bahasa', 'Bahasa');
                         ?>
                     </ul>
                 </div>
             </div>
 
-            <div class="modal fade" id="mobileSearchFilters" tabindex="-1" role="dialog" aria-labelledby="mobileSearchFiltersTitle" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+            <div class="modal fade" id="searchFiltersModal" tabindex="-1" role="dialog" aria-labelledby="searchFiltersModalTitle" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false" data-options-url="<?= BASE_URL ?>/search.php">
                 <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title" id="mobileSearchFiltersTitle"><i class="fa-solid fa-sliders me-2"></i>Kategori dan filter</h5>
+                            <h5 class="modal-title" id="searchFiltersModalTitle"><i class="fa-solid fa-sliders me-2"></i>Kategori dan filter</h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Batal"></button>
                         </div>
                         <form action="<?= BASE_URL ?>/search.php" method="GET">
@@ -203,10 +362,10 @@ function tampilkanPilihanFilterMobile($conn, $sql, $param, $label, $selected) {
                                 <input type="hidden" name="per_page" value="<?= (int)$perPage ?>">
                                 <input type="hidden" name="sort" value="<?= htmlspecialchars(strtolower($sortOrder), ENT_QUOTES, 'UTF-8') ?>">
                                 <?php
-                                tampilkanPilihanFilterMobile($conn, "SELECT l.nama_tempat AS nama_tampil, l.id_lokasi AS id_kirim, COUNT(k.id) as jumlah FROM tb_lokasi l JOIN katalog k ON l.id_lokasi = k.id_lokasi GROUP BY l.id_lokasi, l.nama_tempat ORDER BY jumlah DESC", 'id_lokasi', 'Penyimpan', $s_lembaga);
-                                tampilkanPilihanFilterMobile($conn, "SELECT am.nama_alas_tulis AS nama_tampil, am.id_alas_tulis AS id_kirim, COUNT(nat.id_naskah) AS jumlah FROM tb_alas_tulis am JOIN naskah_alas_tulis nat ON am.id_alas_tulis = nat.id_alas_tulis JOIN katalog kCount ON kCount.id = nat.id_naskah GROUP BY am.id_alas_tulis, am.nama_alas_tulis ORDER BY jumlah DESC", 'alas_tulis', 'Alas Tulis', $s_alas);
-                                tampilkanPilihanFilterMobile($conn, "SELECT ak.nama_aksara AS nama_tampil, ak.id_aksara AS id_kirim, COUNT(na.id_naskah) AS jumlah FROM tb_aksara ak JOIN naskah_aksara na ON ak.id_aksara = na.id_aksara JOIN katalog kCount ON kCount.id = na.id_naskah GROUP BY ak.id_aksara, ak.nama_aksara ORDER BY jumlah DESC", 'aksara', 'Aksara', $s_aksara);
-                                tampilkanPilihanFilterMobile($conn, "SELECT bh.nama_bahasa AS nama_tampil, bh.id_bahasa AS id_kirim, COUNT(nb.id_naskah) AS jumlah FROM tb_bahasa bh JOIN naskah_bahasa nb ON bh.id_bahasa = nb.id_bahasa JOIN katalog kCount ON kCount.id = nb.id_naskah GROUP BY bh.id_bahasa, bh.nama_bahasa ORDER BY jumlah DESC", 'bahasa', 'Bahasa', $s_bahasa);
+                                tampilkanPilihanFilterMobile('id_lokasi', 'Penyimpan', $filterOptions['id_lokasi'], $s_lembaga);
+                                tampilkanPilihanFilterMobile('alas_tulis', 'Alas Tulis', $filterOptions['alas_tulis'], $s_alas);
+                                tampilkanPilihanFilterMobile('aksara', 'Aksara', $filterOptions['aksara'], $s_aksara);
+                                tampilkanPilihanFilterMobile('bahasa', 'Bahasa', $filterOptions['bahasa'], $s_bahasa);
                                 ?>
                             </div>
                             <div class="modal-footer justify-content-between">
@@ -219,29 +378,6 @@ function tampilkanPilihanFilterMobile($conn, $sql, $param, $label, $selected) {
             </div>
 
             <div class="col-md-9">
-                <div class="mb-4 d-flex flex-wrap align-items-center">
-                    <div class="d-flex flex-wrap">
-                        <?php
-                        $activeFilters = ['search' => 'Keyword', 'aksara' => 'Aksara', 'bahasa' => 'Bahasa', 'alas_tulis' => 'Bahan', 'id_lokasi' => 'Lembaga'];
-                        foreach ($activeFilters as $key => $label) {
-                            if (!empty($_GET[$key])) {
-                                $val = (string)$_GET[$key];
-                                if($key == 'id_lokasi') { $get = mysqli_query($conn, "SELECT nama_tempat FROM tb_lokasi WHERE id_lokasi = '$val'"); $val = mysqli_fetch_assoc($get)['nama_tempat'] ?? 'Lokasi'; }
-                                elseif($key == 'aksara') { $get = mysqli_query($conn, "SELECT nama_aksara FROM tb_aksara WHERE id_aksara = '$val'"); $val = mysqli_fetch_assoc($get)['nama_aksara'] ?? 'Aksara'; }
-                                elseif($key == 'bahasa') { $get = mysqli_query($conn, "SELECT nama_bahasa FROM tb_bahasa WHERE id_bahasa = '$val'"); $val = mysqli_fetch_assoc($get)['nama_bahasa'] ?? 'Bahasa'; }
-                                elseif($key == 'alas_tulis') { $get = mysqli_query($conn, "SELECT nama_alas_tulis FROM tb_alas_tulis WHERE id_alas_tulis = '$val'"); $val = mysqli_fetch_assoc($get)['nama_alas_tulis'] ?? 'Bahan'; }
-
-                                $val = htmlspecialchars($val, ENT_QUOTES, 'UTF-8');
-                                $tmp = $_GET; unset($tmp[$key]); $tmp['page'] = 1;
-                                $remLink = "?" . http_build_query($tmp);
-                                echo "<span class='filter-badge me-2 mb-2'>$label: <strong>$val</strong> <a href='$remLink'><i class='fa-solid fa-circle-xmark'></i></a></span>";
-                            }
-                        }
-                        ?>
-                    </div>
-
-                </div>
-
                 <div class="search-results-toolbar mb-3">
                     <div class="search-view-toggle btn-group btn-group-sm" role="group" aria-label="Mode tampilan hasil">
                         <a href="<?= htmlspecialchars(kandagaSearchLink($_GET, ['view' => 'thumbnail', 'page' => $page]), ENT_QUOTES, 'UTF-8') ?>" class="btn <?= $viewMode === 'thumbnail' ? 'btn-primary' : 'btn-outline-primary' ?>" <?= $viewMode === 'thumbnail' ? 'aria-current="true"' : '' ?>><i class="fa-solid fa-table-cells-large me-1" aria-hidden="true"></i> Thumbnail</a>
@@ -275,45 +411,66 @@ function tampilkanPilihanFilterMobile($conn, $sql, $param, $label, $selected) {
                 <p class="small text-muted mb-3" role="status">Menampilkan <?= $totalData > 0 ? $start + 1 : 0 ?>–<?= min($start + $perPage, (int)$totalData) ?> dari <?= (int)$totalData ?> naskah.</p>
 
                 <div class="row">
-                    <?php if ($result && mysqli_num_rows($result) > 0): ?>
-                        <?php while ($row = mysqli_fetch_assoc($result)):
+                    <?php if (!empty($rows)): ?>
+                        <?php foreach ($rows as $row):
+                            $idNaskah = (int)$row['id'];
                             $img = htmlspecialchars(kandagaImageUrl($row), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                            $alas_tulis_tampil = dapatkanKoleksiNama($conn, "SELECT m.nama_alas_tulis AS nama_field FROM tb_alas_tulis m JOIN naskah_alas_tulis j ON m.id_alas_tulis = j.id_alas_tulis WHERE j.id_naskah = ?", $row['id']);
-                            $digital_indicator = kandagaDigitalAccessIndicatorMarkup($row, (int) $row['id']);
+                            $judul = htmlspecialchars((string)$row['judul'], ENT_QUOTES, 'UTF-8');
+                            $kode = htmlspecialchars((string)($row['kode_inventaris'] ?? ''), ENT_QUOTES, 'UTF-8');
+                            $lokasi = htmlspecialchars((string)($row['nama_tempat'] ?? 'Lokasi Tidak Diketahui'), ENT_QUOTES, 'UTF-8');
+                            $meta = $metaOf($idNaskah);
+                            $alas_tulis_tampil = htmlspecialchars($meta['alas_tulis'], ENT_QUOTES, 'UTF-8');
+                            $digital_indicator = kandagaDigitalAccessIndicatorMarkup($row, $idNaskah);
+                            $hovercardId = 'naskah-hovercard-' . $idNaskah;
+                            $hovercard = '<div class="kandaga-hovercard" id="' . $hovercardId . '" role="tooltip" aria-hidden="true">'
+                                . '<div class="kandaga-hovercard__head">'
+                                . '<img src="' . $img . '" alt="" loading="lazy"' . kandagaImageFallbackAttribute() . '>'
+                                . '<div class="kandaga-hovercard__title"><strong>' . $judul . '</strong><span>' . $kode . '</span></div>'
+                                . '</div>'
+                                . '<dl class="kandaga-hovercard__meta">'
+                                . '<div><dt>Lokasi</dt><dd>' . $lokasi . '</dd></div>'
+                                . '<div><dt>Bahasa</dt><dd>' . htmlspecialchars($meta['bahasa'], ENT_QUOTES, 'UTF-8') . '</dd></div>'
+                                . '<div><dt>Aksara</dt><dd>' . htmlspecialchars($meta['aksara'], ENT_QUOTES, 'UTF-8') . '</dd></div>'
+                                . '<div><dt>Alas tulis</dt><dd>' . $alas_tulis_tampil . '</dd></div>'
+                                . '<div><dt>Akses digital</dt><dd>' . $digital_indicator . '</dd></div>'
+                                . '</dl>'
+                                . '</div>';
                         ?>
                             <?php if ($viewMode === 'list'): ?>
-                                <div class="col-12 mb-3">
+                                <div class="col-12 mb-3 kandaga-result-item" data-kandaga-hovercard="<?= $hovercardId ?>">
                                     <article class="card search-list-card shadow-sm">
                                         <div class="search-list-layout">
-                                            <a class="search-list-image-link" href="<?= BASE_URL ?>/detail.php?id=<?= (int)$row['id'] ?>" tabindex="-1" aria-hidden="true"><img src="<?= $img ?>" alt="" class="search-list-image" loading="lazy"<?= kandagaImageFallbackAttribute() ?>></a>
+                                            <a class="search-list-image-link" href="<?= BASE_URL ?>/detail.php?id=<?= $idNaskah ?>" tabindex="-1" aria-hidden="true"><img src="<?= $img ?>" alt="" class="search-list-image" loading="lazy"<?= kandagaImageFallbackAttribute() ?>></a>
                                             <div class="search-list-body">
-                                                <h6 class="card-title search-list-title"><a href="<?= BASE_URL ?>/detail.php?id=<?= (int)$row['id'] ?>"><?= htmlspecialchars($row['judul'], ENT_QUOTES, 'UTF-8') ?></a></h6>
-                                                <p class="small text-muted mb-2"><i class="fa-solid fa-university me-1" aria-hidden="true"></i><?= htmlspecialchars($row['nama_tempat'] ?? 'Lokasi Tidak Diketahui', ENT_QUOTES, 'UTF-8') ?></p>
+                                                <h6 class="card-title search-list-title"><a href="<?= BASE_URL ?>/detail.php?id=<?= $idNaskah ?>"><?= $judul ?></a></h6>
+                                                <p class="small text-muted mb-2"><i class="fa-solid fa-university me-1" aria-hidden="true"></i><?= $lokasi ?></p>
                                                 <div class="search-list-metadata small">
-                                                    <span class="text-primary fw-bold"><?= htmlspecialchars($row['kode_inventaris'], ENT_QUOTES, 'UTF-8') ?></span>
-                                                    <span class="text-muted search-material-meta"><i class="fa-solid fa-scroll me-1" aria-hidden="true"></i><?= htmlspecialchars($alas_tulis_tampil, ENT_QUOTES, 'UTF-8') ?><?= $digital_indicator ?></span>
+                                                    <span class="text-primary fw-bold"><?= $kode ?></span>
+                                                    <span class="text-muted search-material-meta"><i class="fa-solid fa-scroll me-1" aria-hidden="true"></i><?= $alas_tulis_tampil ?><?= $digital_indicator ?></span>
                                                 </div>
                                             </div>
-                                            <div class="search-list-actions"><?= kandagaBookmarkButton($row['id'], $row['judul']) ?></div>
+                                            <div class="search-list-actions"><?= kandagaBookmarkButton($idNaskah, $row['judul']) ?></div>
                                         </div>
                                     </article>
+                                    <?= $hovercard ?>
                                 </div>
                             <?php else: ?>
-                            <div class="col-6 col-md-4 mb-4">
+                            <div class="col-6 col-md-4 mb-4 kandaga-result-item" data-kandaga-hovercard="<?= $hovercardId ?>">
                                 <div class="card card-naskah shadow-sm h-100">
-                                    <div class="search-card-image-wrap"><a href="<?= BASE_URL ?>/detail.php?id=<?= (int)$row['id'] ?>" aria-label="Buka detail <?= htmlspecialchars($row['judul'], ENT_QUOTES, 'UTF-8') ?>"><img src="<?= $img; ?>" class="card-img-top" alt="<?= htmlspecialchars($row['judul'], ENT_QUOTES, 'UTF-8') ?>" loading="lazy"<?= kandagaImageFallbackAttribute() ?>></a><div class="search-card-actions"><?= kandagaBookmarkButton($row['id'], $row['judul']) ?></div></div>
+                                    <div class="search-card-image-wrap"><a href="<?= BASE_URL ?>/detail.php?id=<?= $idNaskah ?>" aria-label="Buka detail <?= $judul ?>"><img src="<?= $img; ?>" class="card-img-top" alt="<?= $judul ?>" loading="lazy"<?= kandagaImageFallbackAttribute() ?>></a><div class="search-card-actions"><?= kandagaBookmarkButton($idNaskah, $row['judul']) ?></div></div>
                                     <div class="card-body p-3">
-                                        <h6 class="card-title text-truncate" title="<?= htmlspecialchars($row['judul']); ?>"><a class="text-dark" href="<?= BASE_URL ?>/detail.php?id=<?= (int)$row['id'] ?>"><?= htmlspecialchars($row['judul']); ?></a></h6>
-                                        <p class="small text-muted mb-2"><i class="fa-solid fa-university me-1"></i><?= htmlspecialchars($row['nama_tempat'] ?? 'Lokasi Tidak Diketahui'); ?></p>
+                                        <h6 class="card-title text-truncate"><a class="text-dark" href="<?= BASE_URL ?>/detail.php?id=<?= $idNaskah ?>"><?= $judul ?></a></h6>
+                                        <p class="small text-muted mb-2"><i class="fa-solid fa-university me-1"></i><?= $lokasi ?></p>
                                         <div class="search-card-metadata">
-                                            <span class="small text-primary fw-bold search-card-code"><?= htmlspecialchars($row['kode_inventaris']); ?></span>
-                                            <span class="small text-muted search-material-meta"><i class="fa-solid fa-scroll me-1" aria-hidden="true"></i><?= htmlspecialchars($alas_tulis_tampil); ?><?= $digital_indicator ?></span>
+                                            <span class="small text-primary fw-bold search-card-code"><?= $kode ?></span>
+                                            <span class="small text-muted search-material-meta"><i class="fa-solid fa-scroll me-1" aria-hidden="true"></i><?= $alas_tulis_tampil ?><?= $digital_indicator ?></span>
                                         </div>
                                     </div>
                                 </div>
+                                <?= $hovercard ?>
                             </div>
                             <?php endif; ?>
-                        <?php endwhile; ?>
+                        <?php endforeach; ?>
                     <?php else: ?>
                         <div class="col-12 text-center py-5"><p class="text-muted">Tidak ditemukan naskah.</p></div>
                     <?php endif; ?>
@@ -354,5 +511,7 @@ function tampilkanPilihanFilterMobile($conn, $sql, $param, $label, $selected) {
     <?php include __DIR__ . '/includes/footer.php'; ?>
     <script src="<?= BASE_URL; ?>/assets/js/jquery-3.6.0.min.js"></script>
     <script src="<?= BASE_URL; ?>/assets/bootstrap/js/bootstrap.bundle.min.js?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <script src="<?= BASE_URL; ?>/assets/js/search-hovercard.js?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <script src="<?= BASE_URL; ?>/assets/js/search-filter-options.js?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 /* 1. Definisi Variabel Warna (Mudah diubah kapan saja) */
 :root {
-    --primary-color: #4f46e5;      /* Warna utama (Indigo) */
-    --hover-color: #4338ca;        /* Warna saat hover */
+    --primary-color: var(--kandaga-primary, #0f766e);
+    --hover-color: var(--kandaga-primary-strong, #115e59);
     --text-muted: #6c757d;
     --card-bg: #ffffff;
     --shadow-soft: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
@@ -46,12 +46,12 @@
 .kurator-badge {
     display: inline-block;
     padding: 0.25rem 0.75rem;
-    background: #eef2ff;
+    background: var(--kandaga-primary-soft, #ccfbf1);
     color: var(--primary-color);
     border-radius: 50px;
     font-size: 0.85rem;
     font-weight: 600;
-    border: 1px solid #e0e7ff;
+    border: 1px solid var(--kandaga-primary, #0f766e);
 }
 
 /* 7. Responsif untuk HP */

@@ -4,11 +4,17 @@ ini_set('display_errors', 0);
 error_reporting(E_ALL);
 
 require_once __DIR__ . '/config.php';
+if (($_SESSION['status'] ?? '') === 'login' && !empty($_SESSION['admin_id'])) {
+    header('Cache-Control: private, no-store, max-age=0');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+}
 require_once __DIR__ . '/includes/bookmark-button.php';
 require_once __DIR__ . '/includes/bibliography.php';
 require_once __DIR__ . '/includes/website-visits.php';
 require_once __DIR__ . '/includes/version.php';
 require_once __DIR__ . '/includes/access-options.php';
+require_once __DIR__ . '/includes/manuscript-edit-permission.php';
 
 // Pastikan BASE_URL terdefinisi, jika belum (karena file config belum update), kita kasih default kosong
 if (!defined('BASE_URL')) define('BASE_URL', '');
@@ -24,9 +30,6 @@ if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
 
 $id = intval($_GET['id']);
 
-// --- Sisa Kode ---
-$current_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]";
-
 // Query Utama
 $query = "SELECT k.*, l.nama_tempat, l.foto_lokasi, l.negara, l.alamat
           FROM katalog k
@@ -41,6 +44,8 @@ $row = $stmt->get_result()->fetch_assoc();
 if (!$row) {
     die("<div class='container mt-5 alert alert-danger shadow-sm'>Data naskah tidak ditemukan.</div>");
 }
+
+$bolehEditNaskah = kandagaBolehEditNaskah($conn, $id, $row);
 
 // 3. Eksekusi log popularitas naskah dengan classifier trafik yang sama
 // seperti website_visits. Hal ini mencegah crawler sosial/search masuk ke
@@ -176,9 +181,20 @@ $display_image_path = strtolower((string)parse_url((string)$display_image_url, P
 if ($display_image_url !== '' && preg_match('/(?:^|[\/_-])(msc[-_ ]?placeholder|placeholder|no[-_ ]?(?:image|photo)|image[-_ ]?not[-_ ]?available)(?:[.\/_-]|$)/i', $display_image_path)) {
     $display_image_url = '';
 }
+$seoImageSize = [];
+if (!empty($row['gambar']) && defined('ROOT_PATH')) {
+    $localSeoImage = ROOT_PATH . '/assets/images/naskah/' . basename((string)$row['gambar']);
+    if (is_file($localSeoImage)) {
+        $seoDims = @getimagesize($localSeoImage);
+        if (is_array($seoDims) && (int)$seoDims[0] > 0 && (int)$seoDims[1] > 0) {
+            $seoImageSize = [(int)$seoDims[0], (int)$seoDims[1]];
+        }
+    }
+}
 $seoTitle = (string)($row['judul'] ?? 'Detail Naskah') . ' — KANDAGA';
 $seoDescription = (string)($row['deskripsi_isi'] ?? '');
-$seoUrl = BASE_URL . '/detail.php?id=' . (int)$id;
+// URL kanonik memakai rute ramah yang sama dengan tombol bagikan, bukan /detail.php.
+$seoUrl = BASE_URL . '/detail?id=' . (int)$id;
 $seoImage = $display_image_url;
 
 
@@ -191,6 +207,7 @@ $seoImage = $display_image_url;
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($row['judul'] ?? 'Detail Naskah') ?> - Detail Naskah</title>
     <?php $seoType = 'manuscript'; include __DIR__ . '/includes/seo-meta.php'; ?>
+    <?php $current_url = kandagaSeoAbsoluteUrl($seoUrl); ?>
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/bootstrap/css/bootstrap.min.css?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/viewer.min.css">
@@ -223,6 +240,11 @@ $seoImage = $display_image_url;
         <div class="col-lg-12 detail-main-col">
             <div class="bg-white p-4 rounded-lg shadow-sm border-0 detail-main-card">
                 <div class="mb-3 d-flex flex-wrap align-items-center detail-actions" style="gap: .5rem">
+                    <?php if ($bolehEditNaskah): ?>
+                        <a class="detail-edit-action" href="<?= htmlspecialchars(BASE_URL . '/admin/index.php?page=form-edit&id=' . (int)$id, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" title="Edit naskah" aria-label="Edit naskah">
+                            <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                        </a>
+                    <?php endif; ?>
                     <?= kandagaBookmarkButton($id, $row['judul'] ?? '') ?>
                     <a class="btn btn-sm btn-outline-warning bookmark-style-action" href="<?= BASE_URL ?>/pages/lapor-naskah.php?id=<?= (int)$id ?>"><i class="fa-solid fa-comment-dots me-1"></i>Lapor / Beri Masukan</a>
                 </div>
@@ -335,21 +357,72 @@ $seoImage = $display_image_url;
         </div>
     </div>
 
- <br>
-<div class="row">
-    <div class="col-lg-12">
-        <div class="bg-white p-4 rounded-lg shadow-sm border-0">
-            <?php $accessNarrative = kandagaAccessNarrative($row); ?>
-            <h4 class="detail-title mb-1">Akses Naskah &amp; Arsip Digital</h4>
+<br>
+<?php
+$accessNarrative = kandagaAccessNarrative($row);
+$repoUrl = trim((string)($row['url_repositori'] ?? ''));
+$repoUrlValid = filter_var($repoUrl, FILTER_VALIDATE_URL)
+    && in_array(strtolower((string)parse_url($repoUrl, PHP_URL_SCHEME)), ['http', 'https'], true);
+$pdfUrl = trim((string)($row['url_pdf'] ?? ''));
+$pdfUrlValid = filter_var($pdfUrl, FILTER_VALIDATE_URL)
+    && in_array(strtolower((string)parse_url($pdfUrl, PHP_URL_SCHEME)), ['http', 'https'], true);
+$iiifViewerUrl = BASE_URL . '/iiif-viewer.php?id=' . (int)$row['id'] . '&manifest=' . urlencode((string)($row['iiif_manifest'] ?? ''));
+$foto_lokasi = !empty($row['foto_lokasi'])
+    ? BASE_URL . '/assets/images/' . $row['foto_lokasi']
+    : BASE_URL . '/assets/images/msc-placeholder.png';
+?>
+<div class="row g-4 mt-4 detail-access-grid">
+    <div class="col-12 col-lg-6">
+        <div class="bg-white p-4 rounded-lg shadow-sm border-0 h-100 detail-access-card">
+            <h4 class="detail-title mb-3">
+                <i class="fa-solid fa-book-open-reader me-2" aria-hidden="true"></i>Akses Naskah
+            </h4>
             <div class="table-responsive">
-                <table class="table table-detail detail-metadata">
+                <table class="table table-detail detail-metadata mb-0">
                     <tbody>
                         <tr>
-                            <td class="label-col">Akses naskah</td>
+                            <td class="label-col">Akses fisik</td>
                             <td class="value-col"><?= htmlspecialchars($accessNarrative['fisik'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                         </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="detail-access-location mt-3 pt-3">
+                <h5 class="detail-access-location__title mb-2">
+                    <i class="fa-solid fa-location-dot me-2" aria-hidden="true"></i>Lokasi Koleksi
+                </h5>
+                <div class="table-responsive">
+                    <table class="table table-detail collection-location-table mb-0">
+                        <tbody>
+                            <tr>
+                                <td class="label-col detail-access-location__photo-cell">
+                                    <span class="visually-hidden">Foto lokasi koleksi</span>
+                                    <img src="<?= htmlspecialchars($foto_lokasi, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="Foto <?= htmlspecialchars($row['nama_tempat'] ?? 'Lokasi', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" class="img-fluid rounded shadow-sm detail-access-location__photo">
+                                </td>
+                                <td class="value-col">
+                                    <h5 class="detail-title mb-1"><?= htmlspecialchars($row['nama_tempat'] ?? '-', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h5>
+                                    <p class="detail-access-location__address mb-0">
+                                        <?= htmlspecialchars(trim((string)($row['alamat'] ?? '') . ' ' . (string)($row['negara'] ?? '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?: '-' ?>
+                                    </p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="bg-white p-4 rounded-lg shadow-sm border-0 h-100 detail-access-card">
+            <h4 class="detail-title mb-3">
+                <i class="fa-solid fa-cloud-arrow-down me-2" aria-hidden="true"></i>Arsip Digital
+            </h4>
+            <div class="table-responsive">
+                <table class="table table-detail detail-metadata mb-0">
+                    <tbody>
                         <tr>
-                            <td class="label-col">Arsip digital</td>
+                            <td class="label-col">Status arsip</td>
                             <td class="value-col"><?= htmlspecialchars($accessNarrative['digital'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                         </tr>
                         <?php if ($accessNarrative['keterangan'] !== ''): ?>
@@ -358,36 +431,37 @@ $seoImage = $display_image_url;
                             <td class="value-col"><?= nl2br(htmlspecialchars($accessNarrative['keterangan'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) ?></td>
                         </tr>
                         <?php endif; ?>
-
                         <tr>
                             <td class="label-col">Penyedia</td>
                             <td class="value-col">
-                                <?= !empty($row['penyedia_akses']) ? htmlspecialchars($row['penyedia_akses']) : "<span class='text-muted fst-italic'>Tidak tersedia</span>" ?>
+                                <?= !empty($row['penyedia_akses']) ? htmlspecialchars($row['penyedia_akses'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : "<span class='text-muted fst-italic'>Tidak tersedia</span>" ?>
                             </td>
                         </tr>
-
                         <tr>
                             <td class="label-col">URL repositori</td>
                             <td class="value-col">
-                                <?= !empty($row['url_repositori']) ? "<a href='".htmlspecialchars($row['url_repositori'])."' target='_blank'>".htmlspecialchars($row['url_repositori'])."</a>" : "<span class='text-muted fst-italic'>Tidak tersedia</span>" ?>
+                                <?php if ($repoUrlValid): ?>
+                                    <a href="<?= htmlspecialchars($repoUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($repoUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
+                                <?php else: ?>
+                                    <span class="text-muted fst-italic">Tidak tersedia</span>
+                                <?php endif; ?>
                             </td>
                         </tr>
-
                         <tr>
-                            <td class="label-col">Advance viewer</td>
+                            <td class="label-col">Viewer digital</td>
                             <td class="value-col">
-                                <?php if (!empty($row['url_pdf']) || !empty($row['iiif_manifest'])): ?>
-                                    <div class="d-flex align-items-center" style="gap: 20px;">
-                                        <?php if (!empty($row['url_pdf'])): ?>
-                                            <a href="<?= htmlspecialchars($row['url_pdf']) ?>" target="_blank" class="text-danger text-decoration-none text-center">
-                                                <i class="fas fa-file-pdf fa-3x"></i>
-                                                <div class="small mt-1 fw-bold">PDF</div>
+                                <?php if ($pdfUrlValid || !empty($row['iiif_manifest'])): ?>
+                                    <div class="detail-access-viewer">
+                                        <?php if ($pdfUrlValid): ?>
+                                            <a href="<?= htmlspecialchars($pdfUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="detail-access-viewer__link" aria-label="Buka arsip PDF">
+                                                <i class="fa-solid fa-file-pdf fa-3x detail-access-viewer__pdf" aria-hidden="true"></i>
+                                                <span class="small fw-bold">PDF</span>
                                             </a>
                                         <?php endif; ?>
                                         <?php if (!empty($row['iiif_manifest'])): ?>
-                                        <a href="iiif-viewer.php?id=<?= $row['id'] ?>&manifest=<?= urlencode($row['iiif_manifest']) ?>" ...>
-                                                    <img src="assets/images/iiif-icon.png" style="width: 45px;">
-                                                <div class="small mt-1 fw-bold text-dark">IIIF</div>
+                                            <a href="<?= htmlspecialchars($iiifViewerUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" class="detail-access-viewer__link" aria-label="Buka penayang IIIF">
+                                                <img src="<?= htmlspecialchars(BASE_URL . '/assets/images/iiif-icon.png', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="" class="detail-access-viewer__iiif" width="45" height="45">
+                                                <span class="small fw-bold">IIIF</span>
                                             </a>
                                         <?php endif; ?>
                                     </div>
@@ -402,29 +476,6 @@ $seoImage = $display_image_url;
         </div>
     </div>
 </div>
-<br>
-    <div class="row">
-        <div class="col-lg-12">
-            <div class="bg-white p-4 rounded-lg shadow-sm border-0">
-                <h4 class="detail-title mb-1">Lokasi Koleksi</h4>
-                <div class="table-responsive">
-                    <table class="table table-detail collection-location-table">
-                        <tr>
-                            <td class="label-col" style="width: 200px; vertical-align: top;">
-                                <?php $foto_lokasi = !empty($row['foto_lokasi']) ? "assets/images/" . $row['foto_lokasi'] : "assets/images/msc-placeholder.png"; ?>
-                                <span class="visually-hidden">Foto lokasi koleksi</span>
-                                <img src="<?= htmlspecialchars($foto_lokasi) ?>" alt="Foto <?= htmlspecialchars($row['nama_tempat'] ?? 'Lokasi') ?>" class="img-fluid rounded shadow-sm" style="width: 200px; height: 100px; object-fit: cover;">
-                            </td>
-                            <td class="value-col">
-                                <h5 class="detail-title mb-1" style="font-weight: 700; color: #1e40af;"><?= htmlspecialchars($row['nama_tempat'] ?? '-') ?></h5>
-                                <p><i class="fa-solid fa-location-dot me-1"></i> <?= htmlspecialchars($row['alamat'] ?? '-') ?> <?= htmlspecialchars($row['negara'] ?? '-') ?></p>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <div class="row mt-4">
         <div class="col-lg-12">

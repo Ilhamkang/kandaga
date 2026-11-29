@@ -44,7 +44,7 @@ if ($pesan === 'gagal') {
 
 <div class="login-card">
     <img src="<?= BASE_URL ?>/assets/images/favicon.png" alt="Logo" class="brand-logo">
-    <h5 class="text-center mb-4" style="color:#0f2042; font-weight:800;">Katalog Naskah Sunda</h5>
+    <h5 class="text-center mb-4" style="color:var(--kandaga-heading, #0f172a); font-weight:800;">Katalog Naskah Sunda</h5>
 
     <?php if (!empty($alert_text)): ?>
         <div class="alert alert-danger alert-dismissible fade show text-center" role="alert">
@@ -85,7 +85,7 @@ if ($pesan === 'gagal') {
     </form>
 
     <div class="text-center mt-3">
-        <a href="<?= BASE_URL ?>/" class="text-decoration-none" style="color:#0f2042; font-size:0.8rem;">
+        <a href="<?= BASE_URL ?>/" class="text-decoration-none" style="color:var(--kandaga-heading, #0f172a); font-size:0.8rem;">
             <i class="fa-solid fa-arrow-left"></i> Kembali ke Katalog
         </a>
     </div>

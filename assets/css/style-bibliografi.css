@@ -134,14 +134,14 @@
 
 .bibliography-page .linked-manuscript-detail {
     white-space: nowrap;
-    background: #245b73;
-    border-color: #245b73;
+    background: var(--kandaga-primary, #0f766e);
+    border-color: var(--kandaga-primary, #0f766e);
 }
 
 .bibliography-page .linked-manuscript-detail:hover,
 .bibliography-page .linked-manuscript-detail:focus {
-    background: #1d4658;
-    border-color: #1d4658;
+    background: var(--kandaga-primary-strong, #115e59);
+    border-color: var(--kandaga-primary-strong, #115e59);
 }
 
 /* Main monograph records use the same wrapping rules as the related modal. */
