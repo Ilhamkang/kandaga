@@ -103,6 +103,26 @@ function kandagaSaveManuscript($editing = false) {
             $values[] = $providerId;
         }
 
+        // Status persetujuan/sensitivitas (migrasi 025). Bila database belum
+        // mendukung kolom ini, form lama tetap dapat menyimpan data.
+        $legalReady = (int) $conn->query(
+            "SELECT COUNT(*) AS n FROM information_schema.COLUMNS
+             WHERE table_schema = DATABASE() AND table_name = 'katalog'
+               AND column_name IN ('sensitif_adat','izin_publikasi','bukti_persetujuan')"
+        )->fetch_assoc()['n'] === 3;
+        if ($legalReady) {
+            $izin = (string) ($_POST['izin_publikasi'] ?? 'terbit');
+            if (!in_array($izin, ['terbit', 'terbatas', 'menunggu'], true)) $izin = 'terbit';
+            $bukti = trim(strip_tags((string) ($_POST['bukti_persetujuan'] ?? '')));
+            if (mb_strlen($bukti, 'UTF-8') > 255) throw new InvalidArgumentException('Bukti persetujuan maksimal 255 karakter.');
+            $fields[] = 'izin_publikasi';
+            $values[] = $izin;
+            $fields[] = 'bukti_persetujuan';
+            $values[] = $bukti;
+            $fields[] = 'sensitif_adat';
+            $values[] = !empty($_POST['sensitif_adat']) ? 1 : 0;
+        }
+
         $conn->begin_transaction(); $transaction = true;
         $old = null;
         if ($editing) {

@@ -277,6 +277,40 @@ $penyedia_options = kandagaDigitalProviderOptions($conn);
     </div>
 
     <hr>
+    <p class="small text-muted">Persetujuan dan sensitivitas data</p>
+
+    <div class="row mb-3 align-items-center">
+        <label class="col-md-3 col-form-label">Status Publikasi</label>
+        <div class="col-md-9">
+            <select name="izin_publikasi" class="form-control">
+                <option value="terbit">Terbit</option>
+                <option value="terbatas">Terbatas (metadata saja)</option>
+                <option value="menunggu">Menunggu persetujuan (metadata saja)</option>
+            </select>
+            <div class="form-text">Default terbit. Naskah terbatas/menunggu tidak menampilkan pratinjau atau viewer.</div>
+        </div>
+    </div>
+
+    <div class="row mb-3 align-items-center">
+        <label class="col-md-3 col-form-label">Naskah sensitif/adat</label>
+        <div class="col-md-9">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="sensitif_adat" value="1" id="sensitif_adat">
+                <label class="form-check-label" for="sensitif_adat">Tandai sebagai koleksi sakral/adat yang memerlukan persetujuan</label>
+            </div>
+            <div class="form-text">Naskah yang ditandai hanya menampilkan metadata hingga bukti persetujuan tercatat.</div>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <label class="col-md-3 col-form-label">Bukti Persetujuan</label>
+        <div class="col-md-9">
+            <input type="text" name="bukti_persetujuan" class="form-control" maxlength="255" placeholder="Contoh: surat persetujuan tertulis pemilik/pemangku adat, tanggal, nomor">
+            <div class="form-text">Catatan rujukan internal; tidak ditampilkan di halaman publik.</div>
+        </div>
+    </div>
+
+    <hr>
     <p class="small text-muted">Tautan dan penyedia arsip digital</p>
 
     <!-- Penyedia Arsip Digital -->

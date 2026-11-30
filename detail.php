@@ -15,6 +15,8 @@ require_once __DIR__ . '/includes/website-visits.php';
 require_once __DIR__ . '/includes/version.php';
 require_once __DIR__ . '/includes/access-options.php';
 require_once __DIR__ . '/includes/manuscript-edit-permission.php';
+require_once __DIR__ . '/includes/data-license.php';
+require_once __DIR__ . '/includes/digital-provider.php';
 
 // Pastikan BASE_URL terdefinisi, jika belum (karena file config belum update), kita kasih default kosong
 if (!defined('BASE_URL')) define('BASE_URL', '');
@@ -30,8 +32,13 @@ if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
 
 $id = intval($_GET['id']);
 
-// Query Utama
-$query = "SELECT k.*, l.nama_tempat, l.foto_lokasi, l.negara, l.alamat
+// Query Utama. Kolom privasi lokasi hanya diminta bila migrasi 026 sudah ada;
+// helper kebijakan memakai default yang aman saat kolom belum tersedia.
+$locationLegalColumns = kandagaAvailableColumns($conn, 'tb_lokasi', ['jenis_koleksi', 'izin_tampil_alamat', 'kota_kabupaten']);
+$locationLegalSelect = $locationLegalColumns
+    ? ', l.' . implode(', l.', $locationLegalColumns)
+    : '';
+$query = "SELECT k.*, l.nama_tempat, l.foto_lokasi, l.negara, l.alamat{$locationLegalSelect}
           FROM katalog k
           LEFT JOIN tb_lokasi l ON k.id_lokasi = l.id_lokasi
           WHERE k.id = ?";
@@ -55,9 +62,9 @@ $traffic_log = kandagaTrafficClass($ua_log);
 $traffic_prefetch = kandagaCompactAnalyticsIsPrefetch();
 if (empty($traffic_log['is_bot']) && !$traffic_prefetch && kandagaAnalyticsShouldCount('manuscript|' . $id, 300)) {
     try {
-        $ip_log = kandagaClientIp($_SERVER) ?? ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-        $stmt_log = $conn->prepare("INSERT INTO naskah_views (id_naskah, ip_address, user_agent) VALUES (?, ?, ?)");
-        $stmt_log->bind_param("iss", $id, $ip_log, $ua_log);
+        // Statistik kunjungan sengaja agregat: IP dan user-agent tidak disimpan.
+        $stmt_log = $conn->prepare("INSERT INTO naskah_views (id_naskah) VALUES (?)");
+        $stmt_log->bind_param("i", $id);
         $stmt_log->execute();
         $stmt_log->close();
     } catch (Exception $e) {
@@ -152,7 +159,11 @@ $currentRelations = [
     'bahasa' => $relationIds('naskah_bahasa', 'id_bahasa'),
     'alas' => $relationIds('naskah_alas_tulis', 'id_alas_tulis'),
 ];
-$candidateStmt = $conn->prepare("SELECT k.id,k.judul,k.kode_inventaris,k.gambar,k.url_gambar_eksternal,k.id_lokasi,l.nama_tempat FROM katalog k LEFT JOIN tb_lokasi l ON k.id_lokasi=l.id_lokasi WHERE k.id!=? ORDER BY k.id DESC LIMIT 250");
+$manuscriptLegalColumns = kandagaAvailableColumns($conn, 'katalog', ['sensitif_adat', 'izin_publikasi', 'bukti_persetujuan']);
+$manuscriptLegalSelect = $manuscriptLegalColumns
+    ? ', k.' . implode(', k.', $manuscriptLegalColumns)
+    : '';
+$candidateStmt = $conn->prepare("SELECT k.id,k.judul,k.kode_inventaris,k.gambar,k.url_gambar_eksternal,k.id_lokasi{$manuscriptLegalSelect},l.nama_tempat FROM katalog k LEFT JOIN tb_lokasi l ON k.id_lokasi=l.id_lokasi WHERE k.id!=? ORDER BY k.id DESC LIMIT 250");
 $candidateStmt->bind_param('i', $id); $candidateStmt->execute(); $candidateResult = $candidateStmt->get_result(); $candidates = $candidateResult->fetch_all(MYSQLI_ASSOC); $candidateStmt->close();
 $candidateIds = array_map(static fn($r) => (int)$r['id'], $candidates);
 $relationMaps = ['aksara'=>[], 'bahasa'=>[], 'alas'=>[]];
@@ -174,7 +185,22 @@ foreach ($candidates as $candidate) {
 usort($ranked, static fn($a,$b) => ($b['related_score'] <=> $a['related_score']) ?: strcasecmp($a['judul'], $b['judul']));
 $ranked = array_slice($ranked, 0, 4);
 
+$imageAllowed = kandagaPublicationAllowsImage($row);
+$imageProvenance = kandagaImageProvenance($row, kandagaDigitalProviderResolve($conn, $row));
+
+// Ringkasan provenansi dipindahkan ke popover tombol info agar viewer tetap utuh.
+$escapeProvenance = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$provenanceSummary = '<strong>' . $escapeProvenance($imageProvenance['penyedia']) . '</strong>'
+    . ' · ' . $escapeProvenance($imageProvenance['sumber']);
+if ($imageProvenance['rights'] !== '') {
+    $provenanceSummary .= ' · <a href="' . $escapeProvenance($imageProvenance['rights'])
+        . '" target="_blank" rel="noopener noreferrer">ketentuan penyedia</a>';
+}
+$provenancePopover = $provenanceSummary
+    . '<br><span class="small">' . $escapeProvenance($imageProvenance['catatan']) . '</span>';
+
 $display_image_url = kandagaRealImageUrl($row);
+if (!$imageAllowed) $display_image_url = ''; // Naskah terbatas/sakral: metadata saja.
 // Gambar utama detail hanya boleh berasal dari file lokal atau URL eksternal
 // yang valid. Placeholder tetap dipertahankan untuk kartu naskah terkait.
 $display_image_path = strtolower((string)parse_url((string)$display_image_url, PHP_URL_PATH));
@@ -229,10 +255,29 @@ $seoImage = $display_image_url;
     <div class="row detail-lead-row">
         <?php if (!empty($display_image_url)): ?>
         <div class="col-lg-12 mb-4 detail-lead-col">
-            <div class="image-viewer-container">
+            <div class="image-viewer-container position-relative">
                 <div class="image-viewer-box" id="imageGallery">
                     <img src="<?= htmlspecialchars($display_image_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="Naskah" class="naskah-img-fit" onerror="this.onerror=null;var box=this.closest('.image-viewer-container');if(box){box.remove();}">
                 </div>
+                <button type="button"
+                        class="image-provenance-info"
+                        data-bs-toggle="popover"
+                        data-bs-placement="top"
+                        data-bs-trigger="focus"
+                        data-bs-html="true"
+                        data-bs-custom-class="image-provenance-popover"
+                        data-bs-title="Provenansi pratinjau"
+                        data-bs-content="<?= htmlspecialchars($provenancePopover, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+                        aria-label="Info provenansi pratinjau">
+                    <i class="fas fa-info" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+        <?php elseif (!$imageAllowed): ?>
+        <div class="col-lg-12 mb-4">
+            <div class="alert alert-light border small mb-0">
+                <i class="fas fa-shield-alt me-1" aria-hidden="true"></i>
+                Sesuai status publikasi/persetujuan naskah ini, hanya metadata yang ditampilkan. Pratinjau citra tidak ditampilkan.
             </div>
         </div>
         <?php endif; ?>
@@ -360,6 +405,7 @@ $seoImage = $display_image_url;
 <br>
 <?php
 $accessNarrative = kandagaAccessNarrative($row);
+$locationPublic = kandagaPublicLocationInfo($row);
 $repoUrl = trim((string)($row['url_repositori'] ?? ''));
 $repoUrlValid = filter_var($repoUrl, FILTER_VALIDATE_URL)
     && in_array(strtolower((string)parse_url($repoUrl, PHP_URL_SCHEME)), ['http', 'https'], true);
@@ -367,8 +413,8 @@ $pdfUrl = trim((string)($row['url_pdf'] ?? ''));
 $pdfUrlValid = filter_var($pdfUrl, FILTER_VALIDATE_URL)
     && in_array(strtolower((string)parse_url($pdfUrl, PHP_URL_SCHEME)), ['http', 'https'], true);
 $iiifViewerUrl = BASE_URL . '/iiif-viewer?id=' . (int)$row['id'];
-$foto_lokasi = !empty($row['foto_lokasi'])
-    ? BASE_URL . '/assets/images/' . $row['foto_lokasi']
+$foto_lokasi = $locationPublic['foto'] !== ''
+    ? BASE_URL . '/assets/images/' . basename($locationPublic['foto'])
     : BASE_URL . '/assets/images/msc-placeholder.png';
 ?>
 <div class="row g-4 mt-4 detail-access-grid">
@@ -402,8 +448,11 @@ $foto_lokasi = !empty($row['foto_lokasi'])
                                 <td class="value-col">
                                     <h5 class="detail-title mb-1"><?= htmlspecialchars($row['nama_tempat'] ?? '-', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h5>
                                     <p class="detail-access-location__address mb-0">
-                                        <?= htmlspecialchars(trim((string)($row['alamat'] ?? '') . ' ' . (string)($row['negara'] ?? '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?: '-' ?>
+                                        <?= htmlspecialchars($locationPublic['alamat'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                                     </p>
+                                    <?php if ($locationPublic['catatan'] !== ''): ?>
+                                    <p class="small text-muted mt-2 mb-0"><i class="fas fa-lock me-1" aria-hidden="true"></i><?= htmlspecialchars($locationPublic['catatan'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         </tbody>
@@ -450,7 +499,7 @@ $foto_lokasi = !empty($row['foto_lokasi'])
                         <tr>
                             <td class="label-col">Viewer digital</td>
                             <td class="value-col">
-                                <?php if ($pdfUrlValid || !empty($row['iiif_manifest'])): ?>
+                                <?php if ($imageAllowed && ($pdfUrlValid || !empty($row['iiif_manifest']))): ?>
                                     <div class="detail-access-viewer">
                                         <?php if ($pdfUrlValid): ?>
                                             <a href="<?= htmlspecialchars($pdfUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="detail-access-viewer__link" aria-label="Buka arsip PDF">
@@ -498,7 +547,7 @@ $foto_lokasi = !empty($row['foto_lokasi'])
         <h5 class="fw-bold mb-4" style="color: #1e293b;">Naskah Terkait Lainnya</h5>
         <div class="row">
             <?php foreach ($ranked as $rel):
-                $rel_img = kandagaImageUrl($rel);
+                $rel_img = kandagaPublicationAllowsImage($rel) ? kandagaImageUrl($rel) : kandagaPlaceholderImage();
             ?>
             <div class="col-6 col-md-3 mb-4">
                 <a href="detail.php?id=<?= $rel['id'] ?>" class="text-decoration-none text-dark">
@@ -529,6 +578,9 @@ $foto_lokasi = !empty($row['foto_lokasi'])
         if ($('#imageGallery').length) {
             new Viewer(document.getElementById('imageGallery'), { navbar: false, title: false });
         }
+        document.querySelectorAll('.image-provenance-info').forEach(function (el) {
+            new bootstrap.Popover(el);
+        });
     });
 
     function copyLink() {

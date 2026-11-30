@@ -31,6 +31,56 @@
     cursor: zoom-in;
 }
 
+/* Floating provenance trigger: stays above the preview without changing its layout. */
+.manuscript-detail-page .image-provenance-info {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    border: 1px solid rgba(15, 23, 42, .12);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .94);
+    color: #0f766e;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .12);
+    transition: transform .15s ease, background-color .15s ease, color .15s ease;
+}
+
+.manuscript-detail-page .image-provenance-info:hover,
+.manuscript-detail-page .image-provenance-info:focus-visible {
+    background: #fff;
+    color: #115e59;
+    transform: translateY(-1px);
+}
+
+.manuscript-detail-page .image-provenance-info i {
+    font-size: .95rem;
+}
+
+.image-provenance-popover {
+    max-width: min(320px, calc(100vw - 2rem));
+    font-size: .82rem;
+}
+
+.image-provenance-popover .popover-header {
+    font-size: .85rem;
+    font-weight: 600;
+    background: #f8fafc;
+}
+
+.image-provenance-popover .popover-body {
+    line-height: 1.55;
+}
+
+.image-provenance-popover .popover-body a {
+    color: #0f766e;
+}
+
 /* Keep long-form metadata aligned with the rest of the detail table. */
 .manuscript-detail-page .detail-metadata .value-col.prose-value,
 .manuscript-detail-page .detail-metadata .value-col.prose-value p,

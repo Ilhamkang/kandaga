@@ -1,3 +1,13 @@
+# v3.1.80 — Lisensi data, privasi, dan penyempurnaan antarmuka
+
+- Menambahkan halaman Kebijakan Lisensi Data dan menyatukan narasi distribusi pada Disclaimer: fakta/inventaris `CC BY 4.0`, teks asli KANDAGA `CC BY-NC-SA 4.0`, teks katalog cetak tetap © sumber, dan hak citra tetap pada penyedia.
+- Menonaktifkan tag GA4 publik, menghentikan log IP/user-agent mentah, dan menerapkan retensi 90 hari dengan masking; statistik agregat lokal tetap aktif.
+- Menambahkan gerbang publikasi, kepekaan adat/FPIC, bukti persetujuan, perlindungan lokasi pribadi/adat, serta panel Log Takedown dengan kontak `info@kairaga.com`.
+- Menambahkan migrasi `025_legal_distribution.sql` dan `026_location_privacy.sql` sehingga total sebelas migrasi sejak baseline `3.1.70`.
+- Merapikan robots.txt, README, TEI, footer, dan ekspor yang kini memuat `Sumber`, `Lisensi`, serta `Rights`.
+- Mengubah tooltip pencarian menjadi instan, mengambang dekat kursor, dan tetap menempel pada kartu yang dihover; menambah checkbox filter IIIF/PDF pada pencarian lanjutan.
+- Menyesuaikan tombol alfabet indeks judul, label kategori kabar, dan modal Disclaimer viewer IIIF; logo penyedia tidak lagi dapat diklik.
+
 # v3.1.79 — Importer Website dan pembersihan modul warisan
 
 - Mengganti berkas, endpoint, aset, selector, dan label modul importer web dari `dreamsea-*` menjadi `website-*` tanpa mengubah data katalog.

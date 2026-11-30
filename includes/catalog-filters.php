@@ -56,6 +56,40 @@ if (!function_exists('kandagaCatalogDateParam')) {
     }
 }
 
+if (!function_exists('kandagaDigitalAccessFilterParams')) {
+    /** Checkbox state for the advanced-search digital-access filter. */
+    function kandagaDigitalAccessFilterParams(array $query): array
+    {
+        $iiif = isset($query['digital_iiif']) && is_scalar($query['digital_iiif'])
+            && (string)$query['digital_iiif'] === '1';
+        $pdf = isset($query['digital_pdf']) && is_scalar($query['digital_pdf'])
+            && (string)$query['digital_pdf'] === '1';
+        return ['iiif' => $iiif, 'pdf' => $pdf];
+    }
+}
+
+if (!function_exists('kandagaDigitalAccessFilterCondition')) {
+    /**
+     * Canonical SQL clause for IIIF/PDF availability. The checkboxes act as a
+     * union: IIIF only, PDF only, or both ticked = "has IIIF or PDF".
+     *
+     * @return array{0:string,1:array<int,string>,2:string}
+     */
+    function kandagaDigitalAccessFilterCondition(array $query, string $alias = 'k'): array
+    {
+        $flags = kandagaDigitalAccessFilterParams($query);
+        $parts = [];
+        if ($flags['iiif']) {
+            $parts[] = "TRIM(COALESCE($alias.iiif_manifest, '')) REGEXP '^https?://[^[:space:]]+$'";
+        }
+        if ($flags['pdf']) {
+            $parts[] = "TRIM(COALESCE($alias.url_pdf, '')) REGEXP '^https?://[^[:space:]]+$'";
+        }
+        if ($parts === []) return ['', [], ''];
+        return ['(' . implode(' OR ', $parts) . ')', [], ''];
+    }
+}
+
 if (!function_exists('kandagaCatalogLikeTerm')) {
     /** Escape LIKE metacharacters using '=' as the SQL ESCAPE character. */
     function kandagaCatalogLikeTerm(string $value): string

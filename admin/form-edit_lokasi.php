@@ -75,6 +75,35 @@ if (!kandagaBolehKoleksi($conn, $id_lokasi)) {
                     <div class="mb-3">
                         <label class="form-label">Alamat Lengkap</label>
                         <textarea class="form-control" name="alamat" rows="2" placeholder="Masukkan alamat lengkap lokasi..."><?= htmlspecialchars($data['alamat'] ?? '') ?></textarea>
+                        <div class="form-text">Alamat lengkap hanya tampil di publik untuk institusi atau bila izin tertulis dicatat. Detail penuh tetap tersedia di admin dan laporan internal.</div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <div class="mb-3">
+                        <label class="form-label">Jenis Koleksi</label>
+                        <select class="form-control" name="jenis_koleksi">
+                            <?php $jenis = (string) ($data['jenis_koleksi'] ?? 'institusi'); ?>
+                            <option value="institusi" <?= $jenis === 'institusi' ? 'selected' : '' ?>>Institusi</option>
+                            <option value="pribadi" <?= $jenis === 'pribadi' ? 'selected' : '' ?>>Pribadi / perorangan</option>
+                            <option value="adat" <?= $jenis === 'adat' ? 'selected' : '' ?>>Komunitas / adat</option>
+                            <option value="lainnya" <?= $jenis === 'lainnya' ? 'selected' : '' ?>>Lainnya</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <div class="mb-3">
+                        <label class="form-label">Kota / Kabupaten (tampilan publik)</label>
+                        <input type="text" class="form-control" name="kota_kabupaten" maxlength="150" value="<?= htmlspecialchars($data['kota_kabupaten'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="Contoh: Kota Bandung, Kabupaten Garut">
+                        <div class="form-text">Dipakai bila alamat lengkap disembunyikan.</div>
+                    </div>
+                </div>
+
+                <div class="col-md-12 mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="izin_tampil_alamat" value="1" id="izin_tampil_alamat" <?= !empty($data['izin_tampil_alamat']) ? 'checked' : '' ?>>
+                        <label class="form-check-label" for="izin_tampil_alamat">Ada persetujuan tertulis untuk menampilkan alamat lengkap dan foto lokasi</label>
                     </div>
                 </div>
 

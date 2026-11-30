@@ -10,6 +10,7 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/digital-access.php';
 require_once __DIR__ . '/../includes/digital-provider.php';
 require_once __DIR__ . '/../includes/iiif-manifest-meta.php';
+require_once __DIR__ . '/../includes/data-license.php';
 
 $id = filter_input(INPUT_GET, 'id', FILTER_SANITIZE_NUMBER_INT);
 $requestedManifest = trim((string) filter_input(INPUT_GET, 'manifest', FILTER_SANITIZE_URL));
@@ -23,11 +24,14 @@ $found = false;
 
 $providerReady = kandagaDigitalProviderSchemaReady($conn);
 $providerColumn = $providerReady ? ', k.id_penyedia_arsip' : '';
+// Kolom status persetujuan hanya diminta bila migrasi 025 sudah diterapkan.
+$legalColumns = kandagaAvailableColumns($conn, 'katalog', ['sensitif_adat', 'izin_publikasi', 'bukti_persetujuan']);
+$legalColumn = $legalColumns ? ', k.' . implode(', k.', $legalColumns) : '';
 
 if ($id !== null && $id !== false && $id !== '') {
     $stmt = $conn->prepare(
         "SELECT k.judul, k.kode_inventaris, k.penyedia_akses$providerColumn,
-                k.url_repositori, k.iiif_manifest
+                k.url_repositori, k.iiif_manifest$legalColumn
          FROM katalog k WHERE k.id = ?"
     );
     $bindId = (int) $id;
@@ -79,6 +83,8 @@ $itemPermalink = kandagaNormalizeDigitalUrl($row['url_repositori'] ?? '');
 if ($itemPermalink === '') {
     $itemPermalink = kandagaNormalizeDigitalUrl($manifestMeta['permalink'] ?? '');
 }
+$imageAllowed = $found ? kandagaPublicationAllowsImage($row) : false;
+$imageProvenance = $found ? kandagaImageProvenance($row, $provider) : [];
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -163,6 +169,13 @@ if ($itemPermalink === '') {
             margin-top: .85rem;
             margin-bottom: 0;
         }
+        .iiif-disclaimer-list {
+            padding-left: 1.15rem;
+            font-size: .88rem;
+            color: var(--kandaga-text, #334155);
+        }
+        .iiif-disclaimer-list li + li { margin-top: .5rem; }
+        .iiif-disclaimer-list a { color: var(--kandaga-primary-strong, #115e59); }
         .iiif-alert {
             background: #fff7ed;
             border: 1px solid #fed7aa;
@@ -195,7 +208,12 @@ if ($itemPermalink === '') {
     <?php include __DIR__ . '/../includes/navbar.php'; ?>
 
     <main class="content-wrapper container">
-        <?php if ($found && $manifestUrl !== ''): ?>
+        <?php if ($found && !$imageAllowed): ?>
+            <div class="alert alert-warning text-center mt-5">
+                <i class="fas fa-shield-alt me-2" aria-hidden="true"></i>
+                Naskah ini berstatus terbatas/menunggu persetujuan atau ditandai sensitif tanpa bukti persetujuan. Hanya metadata yang ditampilkan; viewer IIIF tidak tersedia.
+            </div>
+        <?php elseif ($found && $manifestUrl !== ''): ?>
             <div class="viewer-header">
                 <h1 class="viewer-title"><?= $escape($judul) ?></h1>
                 <?php if ($kode !== ''): ?>
@@ -256,9 +274,7 @@ if ($itemPermalink === '') {
                         <div class="iiif-logo-column">
                             <div class="iiif-logo-panel">
                                 <?php if ($providerLogo !== ''): ?>
-                                    <a href="<?= $escape($providerLogo) ?>" target="_blank" rel="noopener noreferrer" aria-label="Buka logo proyek <?= $escape($providerName ?: 'penyedia') ?>">
-                                        <img class="iiif-logo" src="<?= $escape($providerLogo) ?>" alt="Logo proyek <?= $escape($providerName ?: 'penyedia') ?>">
-                                    </a>
+                                    <img class="iiif-logo" src="<?= $escape($providerLogo) ?>" alt="Logo proyek <?= $escape($providerName ?: 'penyedia') ?>">
                                 <?php else: ?>
                                     <span class="iiif-logo-missing"><i class="fas fa-image me-1" aria-hidden="true"></i> Logo penyedia belum tersedia</span>
                                 <?php endif; ?>
@@ -285,11 +301,22 @@ if ($itemPermalink === '') {
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                         </div>
                         <div class="modal-body">
-                            <p class="mb-0">
-                                KANDAGA tidak menyimpan, menyalin, atau mengelola citra naskah digital yang disediakan oleh proyek maupun lembaga lain, serta tidak mengklaim kepemilikan atau hak atas citra tersebut.
-                                Informasi yang ditampilkan di sini hanya merupakan ringkasan umum dari sumber yang telah dipublikasikan secara resmi.
-                                Seluruh ketentuan penggunaan citra tetap menjadi wewenang penyedia repositori. Untuk keterangan lebih lanjut, silakan menghubungi langsung pihak penyedia layanan repositori terkait.
+                            <p class="mb-3">
+                                Viewer ini menyajikan citra melalui mekanisme distribusi data standar IIIF dari manifest yang tersimpan pada data kanonik naskah. KANDAGA tidak mengelola, menyalin, atau mengklaim hak atas citra eksternal; atribusi dan ketentuan penggunaannya tetap mengikuti penyedia repositori.
                             </p>
+                            <ul class="iiif-disclaimer-list mb-3">
+                                <li>
+                                    <strong>Provenansi pratinjau:</strong>
+                                    <?= $renderValue($imageProvenance['penyedia']) ?>
+                                    · <?= $escape($imageProvenance['sumber']) ?>
+                                    <?php if ($imageProvenance['rights'] !== ''): ?>
+                                        · <a href="<?= $escape($imageProvenance['rights']) ?>" target="_blank" rel="noopener noreferrer">Ketentuan penyedia</a>
+                                    <?php endif; ?>
+                                </li>
+                                <li>Pratinjau lokal dan eksternal mengikuti ketentuan yang sama.</li>
+                                <li>Logo penyedia ditampilkan sebagai atribusi; haknya tetap pada penyedia.</li>
+                            </ul>
+                            <p class="small text-muted mb-0">Untuk keterangan lebih lanjut, silakan menghubungi langsung penyedia repositori terkait.</p>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
@@ -310,7 +337,7 @@ if ($itemPermalink === '') {
     <script src="<?= BASE_URL ?>/assets/bootstrap/js/bootstrap.bundle.min.js?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>"></script>
     <script src="<?= BASE_URL ?>/assets/js/tify.js"></script>
 
-    <?php if ($found && $manifestUrl !== ''): ?>
+    <?php if ($found && $imageAllowed && $manifestUrl !== ''): ?>
     <script>
         $(document).ready(function() {
             try {

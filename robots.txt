@@ -13,4 +13,7 @@ Disallow: /version.json
 Disallow: /update-manifest.json
 Sitemap: https://katalog.kairaga.com/sitemap.xml
 
-# Halaman detail naskah, artikel, katalog, dan bibliografi tetap dapat dirayapi.
+# Halaman detail naskah, artikel, katalog, dan bibliografi tetap dapat dirayapi
+# untuk indeksasi. Penarikan massal yang membebani server tidak diizinkan;
+# gunakan ekspor satuan pada halaman detail atau hubungi Webmaster untuk kebutuhan
+# riset lanjutan. Belum tersedia API/unduhan dataset massal.

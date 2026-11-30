@@ -23,10 +23,14 @@ if (!function_exists('kandagaCollectFilterOptions')) {
     {
         $like = '%' . trim((string)($query['search'] ?? '')) . '%';
         $keywordClause = "(k.judul LIKE ? OR l.nama_tempat LIKE ? OR l.negara LIKE ? OR k.kode_inventaris LIKE ? OR k.riwayat_naskah LIKE ? OR k.deskripsi_fisik LIKE ? OR k.deskripsi_isi LIKE ? OR k.kata_kunci LIKE ? OR EXISTS (SELECT 1 FROM naskah_aksara na JOIN tb_aksara a ON a.id_aksara = na.id_aksara WHERE na.id_naskah = k.id AND a.nama_aksara LIKE ?) OR EXISTS (SELECT 1 FROM naskah_bahasa nb JOIN tb_bahasa b ON b.id_bahasa = nb.id_bahasa WHERE nb.id_naskah = k.id AND b.nama_bahasa LIKE ?) OR EXISTS (SELECT 1 FROM naskah_alas_tulis nat JOIN tb_alas_tulis at ON at.id_alas_tulis = nat.id_alas_tulis WHERE nat.id_naskah = k.id AND at.nama_alas_tulis LIKE ?))";
+        $digital = kandagaDigitalAccessFilterCondition($query);
         return kandagaCatalogFacetOptions($conn, $query, kandagaCatalogFilterDefinitions(['aksara', 'bahasa', 'alas_tulis', 'id_lokasi']), [
             'keyword_clause' => $keywordClause,
             'keyword_params' => array_fill(0, 11, $like),
             'keyword_types' => str_repeat('s', 11),
+            'extra_where' => $digital[0],
+            'extra_params' => $digital[1],
+            'extra_types' => $digital[2],
         ]);
     }
 }
@@ -58,6 +62,10 @@ foreach (array_keys($_GET) as $key) {
 foreach (['aksara', 'bahasa', 'alas_tulis', 'id_lokasi'] as $key) {
     if (isset($_GET[$key])) { $value = filter_var($_GET[$key], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]); if ($value) $_GET[$key] = (string)$value; else unset($_GET[$key]); }
 }
+foreach (['digital_iiif', 'digital_pdf'] as $key) {
+    if (isset($_GET[$key]) && (string)$_GET[$key] === '1') $_GET[$key] = '1';
+    else unset($_GET[$key]);
+}
 $_GET['view'] = $viewMode;
 $_GET['per_page'] = (string)$perPage;
 $start = ($page - 1) * $perPage;
@@ -70,7 +78,9 @@ $s_alas         = $_GET['alas_tulis'] ?? '';
 $s_lembaga      = $_GET['id_lokasi'] ?? '';
 $sortOrder      = (isset($_GET['sort']) && $_GET['sort'] == 'asc') ? "ASC" : "DESC";
 
-$hasActiveFilters = !empty($search_keyword) || !empty($s_aksara) || !empty($s_bahasa) || !empty($s_alas) || !empty($s_lembaga);
+$digitalSelection = kandagaDigitalAccessFilterParams($_GET);
+$hasActiveFilters = !empty($search_keyword) || !empty($s_aksara) || !empty($s_bahasa) || !empty($s_alas) || !empty($s_lembaga)
+    || $digitalSelection['iiif'] || $digitalSelection['pdf'];
 $filterOptions = kandagaCollectFilterOptions($conn, $_GET);
 
 // --- 3. BANGUN WHERE CLAUSE DINAMIS ---
@@ -88,6 +98,9 @@ if (!empty($s_aksara)) { $conditions[] = "EXISTS (SELECT 1 FROM naskah_aksara WH
 if (!empty($s_bahasa)) { $conditions[] = "EXISTS (SELECT 1 FROM naskah_bahasa WHERE id_naskah = k.id AND id_bahasa = ?)"; $params[] = (int)$s_bahasa; $types .= "i"; }
 if (!empty($s_alas)) { $conditions[] = "EXISTS (SELECT 1 FROM naskah_alas_tulis WHERE id_naskah = k.id AND id_alas_tulis = ?)"; $params[] = (int)$s_alas; $types .= "i"; }
 if (!empty($s_lembaga)) { $conditions[] = "k.id_lokasi = ?"; $params[] = (int)$s_lembaga; $types .= "i"; }
+
+$digitalClause = kandagaDigitalAccessFilterCondition($_GET);
+if ($digitalClause[0] !== '') $conditions[] = $digitalClause[0];
 
 $whereClause = !empty($conditions) ? implode(" AND ", $conditions) : "1=1";
 
@@ -230,7 +243,7 @@ function tampilkanPilihanFilterMobile($param, $label, array $options, $selected)
     $headerHidden['search_submit'] = bin2hex(random_bytes(16));
 
     ob_start();
-    $activeFilters = ['search' => 'Keyword', 'aksara' => 'Aksara', 'bahasa' => 'Bahasa', 'alas_tulis' => 'Bahan', 'id_lokasi' => 'Lembaga'];
+    $activeFilters = ['search' => 'Keyword', 'aksara' => 'Aksara', 'bahasa' => 'Bahasa', 'alas_tulis' => 'Bahan', 'id_lokasi' => 'Lembaga', 'digital_iiif' => 'Akses digital', 'digital_pdf' => 'Akses digital'];
     foreach ($activeFilters as $key => $label) {
         if (!empty($_GET[$key])) {
             $val = (string)$_GET[$key];
@@ -238,6 +251,8 @@ function tampilkanPilihanFilterMobile($param, $label, array $options, $selected)
             elseif ($key == 'aksara') { $get = mysqli_query($conn, "SELECT nama_aksara FROM tb_aksara WHERE id_aksara = '$val'"); $val = mysqli_fetch_assoc($get)['nama_aksara'] ?? 'Aksara'; }
             elseif ($key == 'bahasa') { $get = mysqli_query($conn, "SELECT nama_bahasa FROM tb_bahasa WHERE id_bahasa = '$val'"); $val = mysqli_fetch_assoc($get)['nama_bahasa'] ?? 'Bahasa'; }
             elseif ($key == 'alas_tulis') { $get = mysqli_query($conn, "SELECT nama_alas_tulis FROM tb_alas_tulis WHERE id_alas_tulis = '$val'"); $val = mysqli_fetch_assoc($get)['nama_alas_tulis'] ?? 'Bahan'; }
+            elseif ($key === 'digital_iiif') $val = 'IIIF';
+            elseif ($key === 'digital_pdf') $val = 'PDF';
 
             $val = htmlspecialchars($val, ENT_QUOTES, 'UTF-8');
             $tmp = $_GET; unset($tmp[$key]); $tmp['page'] = 1;
@@ -257,7 +272,7 @@ function tampilkanPilihanFilterMobile($param, $label, array $options, $selected)
                 <div id="searchCategoryPanel" class="collapse d-md-block bg-white rounded-lg shadow-sm border p-2 mb-4 sticky-top" style="top: 20px;">
                     <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
                         <span class="fw-bold small">KATEGORI</span>
-                        <?php if ($hasActiveFilters): ?><a href="<?= htmlspecialchars(kandagaSearchLink($_GET, ['page' => 1], ['search', 'aksara', 'bahasa', 'alas_tulis', 'id_lokasi']), ENT_QUOTES, 'UTF-8') ?>" class="text-danger small fw-bold">Reset</a><?php endif; ?>
+                        <?php if ($hasActiveFilters): ?><a href="<?= htmlspecialchars(kandagaSearchLink($_GET, ['page' => 1], ['search', 'aksara', 'bahasa', 'alas_tulis', 'id_lokasi', 'digital_iiif', 'digital_pdf']), ENT_QUOTES, 'UTF-8') ?>" class="text-danger small fw-bold">Reset</a><?php endif; ?>
                     </div>
                     <ul class="list-group list-group-flush">
                         <?php
@@ -289,9 +304,21 @@ function tampilkanPilihanFilterMobile($param, $label, array $options, $selected)
                                 tampilkanPilihanFilterMobile('aksara', 'Aksara', $filterOptions['aksara'], $s_aksara);
                                 tampilkanPilihanFilterMobile('bahasa', 'Bahasa', $filterOptions['bahasa'], $s_bahasa);
                                 ?>
+                                <div class="mb-3">
+                                    <label class="small fw-bold text-muted mb-2">Akses digital</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="digital_iiif" value="1" id="filterDigitalIiif" <?= $digitalSelection['iiif'] ? 'checked' : '' ?>>
+                                        <label class="form-check-label small" for="filterDigitalIiif"><i class="fa-solid fa-images me-1" aria-hidden="true"></i> Memiliki gambar IIIF</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="digital_pdf" value="1" id="filterDigitalPdf" <?= $digitalSelection['pdf'] ? 'checked' : '' ?>>
+                                        <label class="form-check-label small" for="filterDigitalPdf"><i class="fa-solid fa-file-pdf me-1" aria-hidden="true"></i> Memiliki PDF</label>
+                                    </div>
+                                    <small class="form-text text-muted">Centang keduanya untuk naskah yang memiliki IIIF atau PDF.</small>
+                                </div>
                             </div>
                             <div class="modal-footer justify-content-between">
-                                <a href="<?= htmlspecialchars(kandagaSearchLink($_GET, ['page' => 1], ['search', 'aksara', 'bahasa', 'alas_tulis', 'id_lokasi']), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-link text-danger">Reset</a>
+                                <a href="<?= htmlspecialchars(kandagaSearchLink($_GET, ['page' => 1], ['search', 'aksara', 'bahasa', 'alas_tulis', 'id_lokasi', 'digital_iiif', 'digital_pdf']), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-link text-danger">Reset</a>
                                 <div><button type="button" class="btn btn-light me-2" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Terapkan</button></div>
                             </div>
                         </form>

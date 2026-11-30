@@ -1,20 +1,13 @@
 <?php
 // /includes/log_view.php
+// Logger lama: kini hanya menyimpan hit agregat. IP dan user-agent sengaja
+// tidak direkam sesuai kebijakan privasi KANDAGA.
 
 function catatKunjungan($conn, $id_naskah) {
-    // Validasi ID agar tidak memproses data sampah
     if (empty($id_naskah) || !is_numeric($id_naskah)) return;
-
-    $ip_address = $_SERVER['REMOTE_ADDR'];
-    $user_agent = $_SERVER['HTTP_USER_AGENT'];
-
-    // Gunakan Prepared Statement untuk keamanan
-    $stmt = $conn->prepare("INSERT INTO naskah_views (id_naskah, ip_address, user_agent, visited_at) VALUES (?, ?, ?, NOW())");
-    $stmt->bind_param("iss", $id_naskah, $ip_address, $user_agent);
-    
-    // Kita jalankan secara silent (tidak perlu error handling yang mengganggu user)
+    $stmt = $conn->prepare('INSERT INTO naskah_views (id_naskah, visited_at) VALUES (?, NOW())');
+    if (!$stmt) return;
+    $stmt->bind_param('i', $id_naskah);
     @$stmt->execute();
     $stmt->close();
 }
-?>
-

@@ -37,20 +37,25 @@
         .kandaga-result-item { position: relative; z-index: 1; }
         .kandaga-result-item.is-hovercard-open { z-index: 20; }
         .kandaga-hovercard {
-            position: absolute;
-            z-index: 30;
-            width: min(320px, calc(100vw - 32px));
+            position: fixed;
+            z-index: 1080;
+            width: min(320px, calc(100vw - 24px));
             padding: .75rem;
             border: 1px solid var(--kandaga-border);
             border-radius: 12px;
             background: var(--kandaga-card);
-            box-shadow: 0 18px 45px rgba(15, 23, 42, .16);
+            box-shadow: 0 18px 45px rgba(15, 23, 42, .18);
             opacity: 0;
             visibility: hidden;
             pointer-events: none;
-            transition: opacity .15s ease, visibility .15s ease;
+            transition: opacity .12s ease, visibility .12s ease;
         }
-        .kandaga-hovercard.is-visible { opacity: 1; visibility: visible; }
+        /* Kartu dapat dimasuki kursor, sehingga masih terbaca saat pointer
+         * berpindah dari kartu hasil ke tooltip (perilaku hover-intent). */
+        .kandaga-hovercard.is-visible { opacity: 1; visibility: visible; pointer-events: auto; }
+        @media (prefers-reduced-motion: reduce) {
+            .kandaga-hovercard { transition: none; }
+        }
         .kandaga-hovercard__head { display: flex; align-items: center; gap: .65rem; padding-bottom: .6rem; border-bottom: 1px solid var(--kandaga-border); }
         .kandaga-hovercard__head img { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: var(--kandaga-surface); }
         .kandaga-hovercard__title { min-width: 0; }

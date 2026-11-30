@@ -84,4 +84,6 @@ Kode sumber KANDAGA dilisensikan di bawah **GNU Affero General Public License v3
 
 Lisensi ini berlaku untuk kode aplikasi, bukan untuk data naskah, metadata koleksi, gambar, atau materi pihak ketiga. Pustaka pihak ketiga tetap mengikuti lisensi masing-masing; ringkasannya tersedia di [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-© 2026 **KAIRAGA.COM**. Seluruh data dikelola secara mandiri oleh **Kairaga Project**.
+Matriks lisensi per jenis data ada di [`pages/data-license.php`](pages/data-license.php), kebijakan penggunaan di [`pages/disclaimer.php`](pages/disclaimer.php), dan penjelasan teknis Viewer IIIF di `pages/iiif-viewer.php`. Analitik publik memakai statistik agregat lokal tanpa IP/user-agent mentah dengan retensi 90 hari; pemeliharaan dapat dijalankan lewat `php tools/analytics-retention.php`.
+
+© 2026 **KAIRAGA.COM**. Data naskah dihimpun dan dikelola dari berbagai sumber beratribusi oleh **Kairaga Project**; rincian lisensi per jenis data tersedia di `pages/data-license.php`.

@@ -1,9 +1,13 @@
 <?php
-// GA4 is optional external telemetry only. It is not mixed with Kandaga's
-// internal catalog statistics or any server-side request log.
+// Tag GA4 untuk halaman publik sengaja dinonaktifkan. KANDAGA menggunakan
+// statistik agregat lokal dan tidak mengirim data pengunjung ke layanan eksternal.
+// Pengaturan ini tidak bergantung pada konfigurasi lokal agar tidak aktif kembali
+// tanpa keputusan kebijakan dan pemberitahuan privasi yang sesuai.
 require_once __DIR__ . '/../config/analytics.php';
-$kandagaGaId = kandagaAnalyticsSettings()['google_measurement_id'] ?? '';
-if ($kandagaGaId !== ''):
+$kandagaGaSettings = kandagaAnalyticsSettings();
+$kandagaGaId = (string) ($kandagaGaSettings['google_measurement_id'] ?? '');
+$kandagaGaPublicEnabled = !empty($kandagaGaSettings['ga4_public_enabled']);
+if ($kandagaGaPublicEnabled && $kandagaGaId !== ''):
 ?>
 <script async src="https://www.googletagmanager.com/gtag/js?id=<?= htmlspecialchars($kandagaGaId, ENT_QUOTES, 'UTF-8') ?>"></script>
 <script>

@@ -146,6 +146,13 @@ $string_alas_tulis = getNamaRelasi($conn, 'tb_alas_tulis', 'naskah_alas_tulis', 
             </div>
         </div>
 
+        <p class="small text-muted mt-3 mb-0">
+            <i class="fas fa-circle-info me-1" aria-hidden="true"></i>
+            Setiap hasil ekspor memuat kolom Sumber, Lisensi, dan Rights sesuai
+            <a href="<?= BASE_URL ?>/pages/data-license">matriks lisensi data KANDAGA</a>.
+            Gunakan ekspor satuan; penarikan massal yang membebani server tidak diizinkan.
+        </p>
+
     </div>
 </div>
 

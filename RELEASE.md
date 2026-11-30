@@ -1,11 +1,19 @@
-# Kandaga v3.1.79
+# Kandaga v3.1.80
 
-Merapikan identitas Importer Website agar tidak lagi memakai nama proyek pihak ketiga pada berkas, endpoint, dan label antarmuka, tanpa mengubah data katalog atau skema database.
+Menguatkan narasi hukum dan distribusi KANDAGA, menerapkan kebijakan lisensi data serta privasi, dan merapikan beberapa perilaku antarmuka publik tanpa mengubah data katalog atau menambah klaim akses terbuka.
 
-- Modul importer web berganti nama menjadi **Importer Website**: `website-import.php` untuk action/engine/include, `website-importer.js` untuk aset JavaScript, selector `#website-importer` pada CSS/JS, serta template `website-normalized-template.csv`. Endpoint lama tidak lagi dipakai dan akan dihapus saat pembaruan.
-- Label dan panduan kini memakai istilah **Importer Website**. Nilai internal `engine=web` dan alias `?engine=dreamsea` dipertahankan agar tautan lama serta batch yang sudah tersimpan tetap terbaca.
-- File lama `admin/engines/proses-import-dreamsea.php` dihapus. Berkas ini tidak direferensikan, men-hardcode penyedia `DREAMSEA`, dan masih auto-create master; penghapusan ini mendukung aturan bahwa master Kandaga tidak dibuat otomatis.
-- Skema identifier `dreamsea-msid` dan `dreamsea-ds` sengaja dipertahankan sebagai nilai warisan di `katalog_identifiers` karena dipakai deduplikasi dan pencarian entri induk. Nama penyedia `DREAMSEA`, URL repositori asli, dan atribusi proyek tetap dipertahankan sebagai provenansi, bukan sebagai klaim hosting atau kepemilikan.
-- Manifest pembaruan menambahkan enam path lama ke daftar `delete` sehingga berkas hasil rename dan importer usang dibersihkan pada instalasi yang diperbarui. Tidak ada migrasi SQL baru pada rilis ini; sembilan migrasi bawaan dari baseline `3.1.70` tetap sama.
+- Menambahkan halaman **Kebijakan Lisensi Data** (`/data-license`) dan menyatukan narasi distribusi di **Disclaimer**: fakta/inventaris `CC BY 4.0`, teks asli KANDAGA `CC BY-NC-SA 4.0`, teks katalog cetak tetap © sumber dan hanya diatribusikan, serta hak atas citra tetap pada penyedia. Kode aplikasi tetap `AGPL-3.0` dan pustaka pihak ketiga mengikuti lisensinya masing-masing.
+- Menonaktifkan tag GA4 publik, menghentikan penyimpanan IP dan user-agent mentah pada log analitik, serta menerapkan retensi 90 hari dan masking melalui `tools/analytics-retention.php`. Statistik agregat lokal tetap tersedia; tidak ada banner persetujuan baru.
+- Menambah **gerbang publikasi** dan kepekaan adat/FPIC: status `izin_publikasi`, `sensitif_adat`, dan bukti persetujuan. Entri suci/terbatas/menunggu menampilkan metadata saja sampai bukti persetujuan tercatat. Lokasi pribadi/adat disembunyikan detail alamatnya sampai diizinkan.
+- Menambahkan panel admin **Log Takedown** beserta pencatatan permintaan dan keputusan; kontak penanganan tetap `info@kairaga.com`. Tidak ada ekspor dataset massal atau API publik; ekspor per entri tetap tersedia.
+- Menyesuaikan `robots.txt` dan perilaku anti-scraping agar konsisten dengan kebijakan distribusi, serta merapikan narasi README, TEI, dan logo/footer. Penerbit TEI tetap **KANDAGA Union Catalog**; semua format ekspor kini menyertakan `Sumber`, `Lisensi`, dan `Rights`.
+- Menambahkan dua migrasi SQL baru, `025_legal_distribution.sql` dan `026_location_privacy.sql`, sehingga paket memuat sebelas migrasi additif sejak baseline `3.1.70`. Karena paket menyertakan migrasi, backup database penuh wajib sebelum pembaruan.
 
-Untuk pembaruan dari v3.1.70 hingga v3.1.78, buka Pusat Pembaruan, unduh paket v3.1.79, lalu ikuti pratinjau migrasi seperti biasa. Karena paket masih menyertakan migrasi SQL, pastikan backup database penuh selesai sebelum menjalankan pembaruan.
+Antarmuka publik yang ikut dirapikan:
+
+- Tooltip metadata pada hasil pencarian kini muncul instan, mengambang di dekat kursor, dan selalu tetap bersentuhan dengan kartu yang dihover; kursor dapat masuk ke tooltip tanpa menutupnya.
+- Filter pencarian lanjutan mendapat checkbox **Memiliki gambar IIIF** dan **Memiliki PDF** yang berlaku sebagai union (IIIF, PDF, atau keduanya), termasuk pada jumlah facet.
+- Tombol alfabet pada indeks judul hanya ditampilkan untuk huruf yang benar-benar memiliki entri. Halaman kabar memakai satu label kategori berikon tanpa pengulangan judul.
+- Logo penyedia pada viewer IIIF ditampilkan tanpa tautan klik; seluruh catatan provenansi dan penafian disatukan dalam modal **Disclaimer**. Provenansi pada halaman detail dipindahkan ke popover info di atas viewer.
+
+Untuk pembaruan dari v3.1.70 hingga v3.1.79, buka Pusat Pembaruan, unduh paket v3.1.80, lalu ikuti pratinjau migrasi seperti biasa. Pastikan backup database penuh selesai sebelum menjalankan pembaruan.

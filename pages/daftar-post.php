@@ -42,12 +42,11 @@ function get_excerpt($konten, $char_limit = 120) {
     <style>
         body { background-color: var(--kandaga-surface); font-family: var(--kandaga-font-ui); }
         .section-kabar { margin-top: 2.5rem; }
-        .section-badge-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; padding: 6px 14px; border-radius: 30px; display: inline-block; margin-bottom: 15px; }
+        .section-badge-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; padding: 6px 14px; border-radius: 30px; display: inline-block; margin-bottom: 25px; }
         .bg-berita { background-color: var(--kandaga-primary-soft, #ccfbf1); color: var(--kandaga-primary-strong, #115e59); }
         .bg-kegiatan { background-color: #fef3c7; color: #b45309; }
         .bg-artikel { background-color: #dcfce7; color: #15803d; }
         .bg-pengumuman { background-color: #fee2e2; color: #b91c1c; }
-        .section-heading { font-weight: 800; color: #0f172a; margin-bottom: 25px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
         .card-post { border: none; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); overflow: hidden; height: 100%; transition: transform 0.2s ease; background: white; }
         .card-post:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); }
         .thumb-img { height: 190px; object-fit: cover; width: 100%; }
@@ -76,24 +75,23 @@ kandagaPublicHeader(
     $total_rows = mysqli_num_rows($result_berita) + mysqli_num_rows($result_kegiatan) + mysqli_num_rows($result_artikel) + mysqli_num_rows($result_pengumuman);
     if($total_rows > 0):
         $categories = [
-            ['res' => $result_berita, 'title' => 'Berita Terbaru', 'icon' => 'fa-newspaper', 'class' => 'bg-berita'],
-            ['res' => $result_kegiatan, 'title' => 'Kegiatan & Acara', 'icon' => 'fa-calendar-alt', 'class' => 'bg-kegiatan'],
-            ['res' => $result_artikel, 'title' => 'Artikel', 'icon' => 'fa-book-open', 'class' => 'bg-artikel'],
-            ['res' => $result_pengumuman, 'title' => 'Pengumuman', 'icon' => 'fa-bullhorn', 'class' => 'bg-pengumuman']
+            ['res' => $result_berita, 'label' => 'Berita', 'icon' => 'fa-newspaper', 'class' => 'bg-berita'],
+            ['res' => $result_kegiatan, 'label' => 'Kegiatan & Acara', 'icon' => 'fa-calendar-alt', 'class' => 'bg-kegiatan'],
+            ['res' => $result_artikel, 'label' => 'Artikel', 'icon' => 'fa-book-open', 'class' => 'bg-artikel'],
+            ['res' => $result_pengumuman, 'label' => 'Pengumuman', 'icon' => 'fa-bullhorn', 'class' => 'bg-pengumuman']
         ];
 
         foreach($categories as $cat):
             if(mysqli_num_rows($cat['res']) > 0): ?>
             <section class="section-kabar">
-                <div class="span section-badge-title <?= $cat['class'] ?>"><i class="fas <?= $cat['icon'] ?> me-1"></i> <?= explode(' ', $cat['title'])[0] ?></div>
-                <h4 class="section-heading"><?= $cat['title'] ?></h4>
+                <div class="span section-badge-title <?= $cat['class'] ?>"><i class="fas <?= $cat['icon'] ?> me-1"></i> <?= $cat['label'] ?></div>
                 <div class="row row-cols-2 row-cols-md-2 row-cols-lg-3 g-4">
                     <?php while($row = mysqli_fetch_assoc($cat['res'])): ?>
                     <div class="col">
                         <div class="card-post">
-                            <a href="<?= BASE_URL ?>/kabar/<?= $row['slug']; ?>">
+                            <a href="<?= BASE_URL ?>/kabar/<?= $row['slug']; ?>" aria-label="Baca <?= htmlspecialchars($row['judul'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
                                 <?php $thumb = (string)($row['thumbnail'] ?? ''); $thumbSrc = preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,240}$/', $thumb) ? BASE_URL . '/assets/images/post/' . rawurlencode($thumb) : BASE_URL . '/assets/images/msc-placeholder.png'; ?>
-                                <img src="<?= htmlspecialchars($thumbSrc, ENT_QUOTES, 'UTF-8'); ?>" class="thumb-img" alt="<?= htmlspecialchars($row['judul'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>" loading="lazy">
+                                <img src="<?= htmlspecialchars($thumbSrc, ENT_QUOTES, 'UTF-8'); ?>" class="thumb-img" alt="" loading="lazy">
                             </a>
                             <div class="card-body p-4">
                                 <h5 class="mb-3">

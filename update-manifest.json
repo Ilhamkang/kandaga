@@ -519,6 +519,37 @@
                     "indexes": [["id_penyedia_arsip"]]
                 }
             ]
+        },
+        {
+            "id": "025_legal_distribution",
+            "path": "migrations/025_legal_distribution.sql",
+            "sha256": "085fffd3949d38fbad15186b2b87091afd8bc3867d02fe8752cf815cf8384506",
+            "idempotent": true,
+            "backward_compatible": true,
+            "checks": [
+                {
+                    "table": "kandaga_takedown_log",
+                    "columns": ["id", "jenis_objek", "id_objek", "identifier", "kategori", "pemohon_nama", "pemohon_email", "bukti", "permintaan", "tindakan", "keputusan", "diproses_oleh", "created_at", "decided_at"]
+                },
+                {
+                    "table": "katalog",
+                    "columns": ["sensitif_adat", "izin_publikasi", "bukti_persetujuan"],
+                    "indexes": [["izin_publikasi", "sensitif_adat"]]
+                }
+            ]
+        },
+        {
+            "id": "026_location_privacy",
+            "path": "migrations/026_location_privacy.sql",
+            "sha256": "a0a9037e9c468f57981ba44739d81e99589664ae358d36b0e87c87e53062d268",
+            "idempotent": true,
+            "backward_compatible": true,
+            "checks": [
+                {
+                    "table": "tb_lokasi",
+                    "columns": ["jenis_koleksi", "izin_tampil_alamat", "kota_kabupaten"]
+                }
+            ]
         }
     ],
     "delete": [

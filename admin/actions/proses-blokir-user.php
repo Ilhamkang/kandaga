@@ -36,15 +36,14 @@ if (isset($_POST['id']) && isset($_POST['status'])) {
             // 3. Catat perubahan ke user_logs sebagai aksi pemutus status 'login'
             try {
                 $waktu = date("Y-m-d H:i:s");
-                $ip = $_SERVER['REMOTE_ADDR'];
-                
+
                 // Jika status baru 'aktif', berarti aksinya adalah 'blokir dibuka'
                 $aksi_log = ($status === 'blokir') ? 'akun diblokir oleh admin' : 'blokir dibuka oleh admin';
-                
-                $sql_log = "INSERT INTO user_logs (username, waktu, aksi, ip_address) VALUES (?, ?, ?, ?)";
+
+                $sql_log = "INSERT INTO user_logs (username, waktu, aksi) VALUES (?, ?, ?)";
                 $stmt_log = $conn->prepare($sql_log);
                 if ($stmt_log) {
-                    $stmt_log->bind_param("ssss", $username_target, $waktu, $aksi_log, $ip);
+                    $stmt_log->bind_param("sss", $username_target, $waktu, $aksi_log);
                     $stmt_log->execute();
                     $stmt_log->close();
                 }

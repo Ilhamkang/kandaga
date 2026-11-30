@@ -52,7 +52,7 @@
         <div class="container text-center">
             <p class="mb-0 small" style="opacity: 0.8;">
                 &copy; <?= date('Y'); ?> <span class="brand-footer">KAIRAGA.COM</span>.
-                Seluruh data dikelola secara mandiri oleh <b>Kairaga Project</b>.
+                Data dihimpun dan dikelola dari berbagai sumber beratribusi oleh <b>Kairaga Project</b>.
             </p>
         </div>
     </div>

@@ -8,9 +8,32 @@ require_once __DIR__ . '/../includes/version.php';
 // Pastikan BASE_URL terdefinisi
 if (!defined('BASE_URL')) define('BASE_URL', '');
 
-// 1. Ambil abjad yang dipilih & sanitasi
-$abjadRaw = strtoupper(trim((string)($_GET['letter'] ?? 'A')));
-$abjad = preg_match('/^[A-Z]$/', $abjadRaw) ? mysqli_real_escape_string($conn, $abjadRaw) : 'A';
+// 1. Daftar huruf awal yang benar-benar memiliki entri di database.
+// Huruf tanpa judul sengaja tidak ditampilkan sebagai tombol.
+$availableLetters = [];
+$letterResult = mysqli_query($conn, "SELECT DISTINCT UPPER(LEFT(TRIM(judul), 1)) AS initial
+    FROM katalog WHERE judul IS NOT NULL AND TRIM(judul) <> ''");
+if ($letterResult) {
+    while ($letterRow = mysqli_fetch_assoc($letterResult)) {
+        $initial = (string) $letterRow['initial'];
+        if (preg_match('/^[A-Z]$/', $initial)) $availableLetters[$initial] = true;
+    }
+    mysqli_free_result($letterResult);
+}
+$availableLetterList = array_keys($availableLetters);
+sort($availableLetterList, SORT_STRING);
+
+// 2. Ambil abjad yang dipilih & sanitasi. Tanpa parameter, pakai huruf pertama
+// yang tersedia agar halaman tidak membuka huruf kosong.
+$hasLetterParam = isset($_GET['letter']) && trim((string) $_GET['letter']) !== '';
+$abjadRaw = strtoupper(trim((string) ($_GET['letter'] ?? '')));
+if ($hasLetterParam && preg_match('/^[A-Z]$/', $abjadRaw)) {
+    $abjad = mysqli_real_escape_string($conn, $abjadRaw);
+} elseif (!$hasLetterParam && $availableLetterList) {
+    $abjad = $availableLetterList[0];
+} else {
+    $abjad = 'A';
+}
 $page = max(1, min(1000000, (int)($_GET['page'] ?? 1)));
 $limit = 40;
 
@@ -55,13 +78,17 @@ $resultIndeks = mysqli_query($conn, $sqlIndeks);
     <div class="container">
         <p class="kandaga-page-filters__label">Pilih huruf awal judul</p>
         <div class="kandaga-page-filters__list">
-            <?php foreach (range('A', 'Z') as $char): ?>
-                <a href="<?= BASE_URL ?>/indeks-judul.php?letter=<?= $char ?>"
-                   class="btn btn-outline-primary btn-sm btn-letter <?= ($abjad == $char) ? 'active' : '' ?>"
-                   <?= ($abjad == $char) ? 'aria-current="page"' : '' ?>>
-                    <?= $char ?>
-                </a>
-            <?php endforeach; ?>
+            <?php if ($availableLetterList): ?>
+                <?php foreach ($availableLetterList as $char): ?>
+                    <a href="<?= BASE_URL ?>/indeks-judul.php?letter=<?= $char ?>"
+                       class="btn btn-outline-primary btn-sm btn-letter <?= ($abjad == $char) ? 'active' : '' ?>"
+                       <?= ($abjad == $char) ? 'aria-current="page"' : '' ?>>
+                        <?= $char ?>
+                    </a>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <span class="small text-muted">Belum ada judul naskah yang dapat diindeks.</span>
+            <?php endif; ?>
         </div>
     </div>
 </div>

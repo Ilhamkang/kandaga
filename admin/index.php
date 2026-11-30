@@ -78,13 +78,15 @@ $allowed_pages = [
     'profil-user', 'feedback-naskah', 'inbox', 'daftar-pustaka', 'form-bibliografi', 'form-pendaftaran-user',
     'status-pengguna', 'daftar-pengguna', 'log-user',
     'statistik', 'form-kabar', 'daftar-post', 'form-edit-kabar',
-    'form-kurasi-koleksi', 'manage-referensi', 'penyedia-arsip', 'media-library', 'pengaturan'
+    'form-kurasi-koleksi', 'manage-referensi', 'penyedia-arsip', 'media-library', 'pengaturan',
+    'takedown-log'
 ];
 
 $admin_only_pages = [
     'daftar-pengguna', 'cek_sesi', 'update','test-download',
     'status-pengguna', 'log-user', 'statistik', 'feedback-naskah', 'inbox', 'form-pendaftaran-user', 'metadata-importer', 'catalog-importer',
-    'form-kabar', 'daftar-post', 'form-edit-kabar', 'form-kurasi-koleksi', 'manage-referensi', 'penyedia-arsip', 'media-library', 'pengaturan'
+    'form-kabar', 'daftar-post', 'form-edit-kabar', 'form-kurasi-koleksi', 'manage-referensi', 'penyedia-arsip', 'media-library', 'pengaturan',
+    'takedown-log'
 ];
 
 if (!in_array($page, $allowed_pages)) { $page = 'dashboard'; }
@@ -222,6 +224,7 @@ $path_foto_user = BASE_URL . "/assets/images/user/" . $foto_user;
                 <a href="index.php?page=penyedia-arsip" class="nav-link <?= ($page === 'penyedia-arsip') ? 'active' : ''; ?>"><i class="fa-solid fa-handshake"></i> <span>Penyedia Arsip Digital</span></a>
                 <a href="index.php?page=media-library" class="nav-link <?= ($page === 'media-library') ? 'active' : ''; ?>"><i class="fa-solid fa-folder-open"></i> <span>Pustaka Media</span></a>
                 <a href="index.php?page=form-kurasi-koleksi" class="nav-link <?= ($page == 'form-kurasi-koleksi') ? 'active' : ''; ?>"><i class="fa-solid fa-scroll"></i> <span>Kurator</span></a>
+                <a href="index.php?page=takedown-log" class="nav-link <?= ($page === 'takedown-log') ? 'active' : ''; ?>"><i class="fa-solid fa-shield-halved"></i> <span>Log Take-down</span></a>
                 <a href="index.php?page=pengaturan" class="nav-link <?= ($page == 'pengaturan') ? 'active' : ''; ?>"><i class="fa-solid fa-sliders"></i> <span>Pengaturan</span></a>
                 <?php endif; ?>
 

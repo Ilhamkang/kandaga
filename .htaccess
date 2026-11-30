@@ -16,6 +16,9 @@ RewriteRule ^sitemap\.xml$ sitemap.php [L,QSA]
 # unaffected by these rewrite rules.
 RewriteRule ^(?:config|includes|admin/(?:includes|engines))(?:/|$) - [F,L,NC]
 RewriteRule ^(?:maintenance\.lock|update_cache\.json)$ - [F,L,NC]
+# Kebijakan lisensi data adalah satu-satunya halaman /pages/* yang boleh
+# diakses langsung; rule ini harus mendahului pengecualian direktori di bawah.
+RewriteRule ^pages/data-license/?$ pages/data-license.php [L,QSA]
 RewriteRule ^(?:admin|actions|modules|assets|pages)(?:/|$) - [L,NC]
 # Deployment metadata, diagnostics, examples, and migrations are not public
 # resources. The application reads them server-side when needed.
@@ -49,7 +52,8 @@ RewriteRule ^kabar/?$ pages/daftar-post.php [L,QSA]
 RewriteRule ^kabar/([a-zA-Z0-9-]+)/?$ pages/post.php?slug=$1 [L,QSA]
 RewriteRule ^export/?$ modules/export.php [L,QSA]
 RewriteRule ^iiif-viewer/?$ pages/iiif-viewer.php [L,QSA]
-RewriteRule ^(lapor-naskah|bookmark|statistik|disclaimer|ngiringan|bibliografi|indeks-judul|referensi|tentang|koleksi|detail-kontributor|kontak|kontributor|indeks-lokasi)/?$ pages/$1.php [L,QSA]
+# Juga sediakan rute pendek /data-license.
+RewriteRule ^(lapor-naskah|bookmark|statistik|disclaimer|data-license|ngiringan|bibliografi|indeks-judul|referensi|tentang|koleksi|detail-kontributor|kontak|kontributor|indeks-lokasi)/?$ pages/$1.php [L,QSA]
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME}.php -f

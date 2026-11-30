@@ -31,6 +31,51 @@ if (!$naskah) {
     die("Data manuskrip tidak ditemukan.");
 }
 
+require_once __DIR__ . '/../includes/data-license.php';
+
+// Provenansi dan lisensi mengikuti kebijakan data KANDAGA (lihat /pages/data-license).
+$licenseSources = [];
+try {
+    $src = $conn->prepare(
+        'SELECT b.penyusun, b.tahun_terbit, b.judul
+         FROM naskah_bibliografi nb JOIN tb_bibliografi b ON b.id = nb.id_bibliografi
+         WHERE nb.id_naskah = ? ORDER BY b.tahun_terbit, b.judul LIMIT 20'
+    );
+    if ($src) {
+        $src->bind_param('i', $id);
+        $src->execute();
+        $srcResult = $src->get_result();
+        while ($srcRow = $srcResult->fetch_assoc()) {
+            $label = trim((string) ($srcRow['penyusun'] ?? '')) . ' (' . trim((string) ($srcRow['tahun_terbit'] ?? 'n.d.')) . '). ' . trim((string) ($srcRow['judul'] ?? ''));
+            $licenseSources[] = $label;
+        }
+        $src->close();
+    }
+} catch (Throwable $e) {
+    $licenseSources = [];
+}
+
+$rightsUrl = trim((string) ($naskah['url_repositori'] ?? ''));
+if (!empty($naskah['id_penyedia_arsip'])) {
+    try {
+        $prov = $conn->prepare('SELECT web_proyek FROM tb_penyedia_arsip WHERE id_penyedia_arsip = ?');
+        if ($prov) {
+            $provId = (int) $naskah['id_penyedia_arsip'];
+            $prov->bind_param('i', $provId);
+            $prov->execute();
+            $provRow = $prov->get_result()->fetch_assoc();
+            if (!empty($provRow['web_proyek'])) $rightsUrl = (string) $provRow['web_proyek'];
+            $prov->close();
+        }
+    } catch (Throwable $e) {
+        // Abaikan: fallback ke URL repositori atau halaman kebijakan data.
+    }
+}
+$license = kandagaRecordLicense($naskah, $licenseSources, $rightsUrl);
+$xml_sumber = htmlspecialchars($license['sumber'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$xml_lisensi = htmlspecialchars($license['lisensi'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$xml_rights = htmlspecialchars($license['rights'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
 // 3. Helper Fungsi Relasi Many-to-Many (Aksara, Bahasa, Alas Tulis)
 function getRelasiArray($conn, $tableMaster, $tableJunction, $colId, $colNama, $id_naskah) {
     $sql = "SELECT DISTINCT m.{$colNama} FROM {$tableMaster} m
@@ -76,9 +121,9 @@ switch ($format) {
         
         $output = fopen('php://output', 'w');
         // Baris Header CSV
-        fputcsv($output, ['ID', 'Judul', 'Kode Inventaris', 'Tempat Penyimpan', 'Aksara', 'Bahasa', 'Alas Tulis', 'Riwayat', 'Deskripsi Fisik', 'Deskripsi Isi']);
+        fputcsv($output, ['ID', 'Judul', 'Kode Inventaris', 'Tempat Penyimpan', 'Aksara', 'Bahasa', 'Alas Tulis', 'Riwayat', 'Deskripsi Fisik', 'Deskripsi Isi', 'Sumber', 'Lisensi', 'Rights']);
         // Baris Data
-        fputcsv($output, [$id, $naskah['judul'], $naskah['kode_inventaris'], $naskah['nama_tempat'], $string_aksara, $string_bahasa, $string_alas, $riwayat, $fisik, $isi]);
+        fputcsv($output, [$id, $naskah['judul'], $naskah['kode_inventaris'], $naskah['nama_tempat'], $string_aksara, $string_bahasa, $string_alas, $riwayat, $fisik, $isi, $license['sumber'], $license['lisensi'], $license['rights']]);
         fclose($output);
         exit;
 
@@ -96,6 +141,9 @@ switch ($format) {
         echo "  <language>\n    <languageTerm type=\"text\">{$xml_bahasa}</languageTerm>\n  </language>\n";
         echo "  <note type=\"content\">{$isi}</note>\n";
         echo "  <note type=\"ownership\">{$riwayat}</note>\n";
+        echo "  <accessCondition type=\"source\">{$xml_sumber}</accessCondition>\n";
+        echo "  <accessCondition type=\"license\">{$xml_lisensi}</accessCondition>\n";
+        echo "  <accessCondition type=\"rights\" xlink:href=\"{$xml_rights}\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">{$xml_rights}</accessCondition>\n";
         echo '</mods>';
         exit;
 
@@ -114,6 +162,9 @@ switch ($format) {
         echo "041A \$a{$tempat}\n";
         echo "044G \$aMaterial: {$string_alas} \$bPhysical description: {$fisik}\n";
         echo "045Q \$aSummary: {$isi}\n";
+        echo "047A \$aSumber: {$license['sumber']}\n";
+        echo "047B \$aLisensi: {$license['lisensi']}\n";
+        echo "047U \$aRights: {$license['rights']}\n";
         exit;
 
     // ==================== 4. FORMAT MARC21 (XML) ====================
@@ -139,6 +190,7 @@ switch ($format) {
         echo "  <datafield tag=\"520\" ind1=\" \" ind2=\" \">\n    <subfield code=\"a\">{$isi}</subfield>\n  </datafield>\n";
         // 852 - Location (Tempat Penyimpan)
         echo "  <datafield tag=\"852\" ind1=\" \" ind2=\" \">\n    <subfield code=\"a\">{$tempat}</subfield>\n  </datafield>\n";
+        echo "  <datafield tag=\"540\" ind1=\" \" ind2=\" \">\n    <subfield code=\"a\">{$xml_lisensi}</subfield>\n    <subfield code=\"b\">{$xml_sumber}</subfield>\n    <subfield code=\"u\">{$xml_rights}</subfield>\n  </datafield>\n";
         echo '</record>';
         exit;
 
@@ -152,7 +204,7 @@ switch ($format) {
         echo "  <teiHeader>\n";
         echo "    <fileDesc>\n";
         echo "      <titleStmt>\n        <title type=\"main\">Digital Edition of Manuskrip: {$judul}</title>\n      </titleStmt>\n";
-        echo "      <publicationStmt>\n        <publisher>KANDAGA Repository</publisher>\n      </publicationStmt>\n";
+        echo "      <publicationStmt>\n        <publisher>KANDAGA Union Catalog</publisher>\n        <availability>\n          <licence>{$xml_lisensi}</licence>\n          <p>Sumber: {$xml_sumber}. Ketentuan: <ref target=\"{$xml_rights}\">{$xml_rights}</ref></p>\n        </availability>\n      </publicationStmt>\n";
         echo "      <sourceDesc>\n";
         echo "        <msDesc>\n";
         echo "          <msIdentifier>\n";
@@ -197,6 +249,7 @@ switch ($format) {
         echo "    <historyDesc>\n";
         echo "      <provenance>{$riwayat}</provenance>\n";
         echo "    </historyDesc>\n";
+        echo "    <rights>\n      <source>{$xml_sumber}</source>\n      <licence>{$xml_lisensi}</licence>\n      <ref target=\"{$xml_rights}\">{$xml_rights}</ref>\n    </rights>\n";
         echo "  </metadata>\n";
         echo '</hsp>';
         exit;
@@ -219,6 +272,7 @@ switch ($format) {
         echo "        <summary>{$isi}</summary>\n";
         echo "      </contentDescription>\n";
         echo "    </msContents>\n";
+        echo "    <rights>\n      <source>{$xml_sumber}</source>\n      <licence>{$xml_lisensi}</licence>\n      <ref target=\"{$xml_rights}\">{$xml_rights}</ref>\n    </rights>\n";
         echo "  </metadata>\n";
         echo '</hsp>';
         exit;

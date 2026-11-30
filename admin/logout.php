@@ -18,14 +18,12 @@ if (file_exists('../config/database.php')) {
 if (isset($_SESSION['username']) && isset($conn) && $conn instanceof mysqli) {
     $username = $_SESSION['username'];
     
-    // Optimasi penanganan IP Address jika berada di balik proxy/lokal
-    $ip_address = !empty($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : $_SERVER['REMOTE_ADDR'];
     $aksi = 'Logout dari sistem';
 
-    // Menggunakan NOW() dari MySQL untuk sinkronisasi waktu yang akurat
-    $sql_log = "INSERT INTO user_logs (username, waktu, aksi, ip_address) VALUES (?, NOW(), ?, ?)";
+    // IP sengaja tidak direkam sesuai kebijakan privasi KANDAGA.
+    $sql_log = "INSERT INTO user_logs (username, waktu, aksi) VALUES (?, NOW(), ?)";
     if ($stmt_log = $conn->prepare($sql_log)) {
-        $stmt_log->bind_param("sss", $username, $aksi, $ip_address);
+        $stmt_log->bind_param("ss", $username, $aksi);
         $stmt_log->execute();
         $stmt_log->close();
     }
