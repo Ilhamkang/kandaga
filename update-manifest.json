@@ -500,6 +500,25 @@
                     "unique": [["id_naskah", "id_bahasa"]]
                 }
             ]
+        },
+        {
+            "id": "024_digital_provider",
+            "path": "migrations/024_digital_provider.sql",
+            "sha256": "712bbe98dbc84671bf483319c755cb3bb9cbd33fee438d560a53af9d2afb501c",
+            "idempotent": true,
+            "backward_compatible": true,
+            "checks": [
+                {
+                    "table": "tb_penyedia_arsip",
+                    "columns": ["id_penyedia_arsip", "nama", "web_proyek", "logo_url", "keterangan", "email_kontak", "urutan", "aktif"],
+                    "unique": [["nama"]]
+                },
+                {
+                    "table": "katalog",
+                    "columns": ["id_penyedia_arsip"],
+                    "indexes": [["id_penyedia_arsip"]]
+                }
+            ]
         }
     ],
     "delete": [

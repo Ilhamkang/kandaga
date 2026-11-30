@@ -1,14 +1,13 @@
-# Kandaga v3.1.77
+# Kandaga v3.1.78
 
-Perapian integritas database pasca-recovery dan penyesuaian kode agar alur hapus serta pembaruan tetap aman.
+Perapian identitas arsip digital dan penambahan master penyedia tanpa mengubah status akses maupun kepemilikan citra pihak lain.
 
-- Migrasi baru `023_database_integrity.sql` membersihkan orphan relasi, menghapus enam tabel `tb_junct_*` yang kosong dan tidak dipakai, merapikan index ganda, menambah tiga index sekunder pada `katalog`, menyatukan collation ke `utf8mb4_unicode_ci`, serta menambah 12 foreign key `ON DELETE CASCADE` secara selektif.
-- Foreign key sengaja tidak ditambahkan pada `katalog_import_audit`, `katalog_import_sources`, `user_logs`, dan `katalog.id_lokasi` agar arsip audit dan alur impor tetap detachable.
-- Penghapusan naskah kini membersihkan struktur, identifier, riwayat lokasi, feedback, utas, dan balasan sebelum baris utama dihapus. Penghapusan kabar membersihkan galeri lebih dulu dan membungkus proses dalam satu transaksi.
-- Pemeliharaan analitik lama dan resolver geolokasi kini menjadi stub nonaktif: tidak lagi membuka koneksi database, menghapus cache geo, atau memanggil layanan eksternal. Statistik agregat `kandaga_page_daily`/`kandaga_search_daily` tetap menjadi jalur aktif.
-- Pemeriksa skema Pusat Pembaruan kini dapat memvalidasi index non-unik, sehingga migrasi `023` terdeteksi sebagai `pending` sebelum dijalankan dan `applied` sesudahnya, bukan sekadar `verify_existing`.
-- `cek-localhost.php` (pemeriksaan lokal, tidak masuk paket) kini melaporkan status analitik lama yang retired dan keberadaan tabel statistik agregat.
+- Viewer IIIF kini memakai satu panel ringkas berisi Penyedia, Label Manifest, Permalink, keterangan proyek, Web proyek, Informasi kontak, dan Atribusi. `Permalink` diambil dari URL repositori pada metadata kanonik KANDAGA, dengan fallback ke permalink manifest bila diperlukan.
+- Logo proyek ditempatkan di sisi kanan panel. Tombol **Disclaimer** di bawahnya membuka modal yang menjelaskan bahwa KANDAGA tidak menyimpan, menyalin, atau mengelola citra digital proyek lain, tidak mengklaim hak atas citra tersebut, serta hanya menyampaikan informasi umum dari sumber yang dipublikasikan secara resmi. Ketentuan penggunaan tetap mengikuti penyedia repositori.
+- Tautan viewer di halaman detail dan helper akses digital kini mengarah ke `/iiif-viewer?id=...`. Manifest terus diambil dari database, bukan dari parameter URL bebas. Label teks `PDF` dan `IIIF` dihapus; ikon serta `aria-label` tetap dipertahankan.
+- Modul admin baru **Penyedia Arsip Digital** menyediakan CRUD nama, web proyek, logo, keterangan, email kontak, urutan, dan status aktif. Modul berada di menu Manajemen Data, memakai modal tengah, CSRF, validasi URL/email, serta menolak penghapusan bila penyedia masih dipakai naskah.
+- Form input dan edit naskah kini dapat memilih penyedia dari master. Relasi `katalog.id_penyedia_arsip` disimpan dan `penyedia_akses` disamakan dengan nama master; data lama tetap dikenali lewat pencocokan nama.
+- Migrasi `024_digital_provider.sql` menambah `tb_penyedia_arsip`, kolom/index/foreign key pada `katalog`, serta benih tujuh penyedia dari data yang sudah ada. Paket sekarang membawa sembilan migrasi additif bawaan manifest (`min_from 3.1.70`) dan tetap mewajibkan backup database penuh.
+- Pencarian katalog, filter, dan halaman `tampil-naskah` admin dirapikan memakai helper kanonik, query prepared, state filter yang persisten, serta tampilan modal yang konsisten.
 
-Paket tetap membawa delapan migrasi additif bawaan manifest (`min_from 3.1.70`), termasuk `020_catalog_access_metadata.sql` dan `023_database_integrity.sql`. Pusat Pembaruan tetap mewajibkan backup database penuh sebelum pemasangan; jalankan migrasi 020 dan 023 setelah backup tersedia.
-
-Untuk pembaruan dari v3.1.70 hingga v3.1.76, buka Pusat Pembaruan, unduh paket v3.1.77, lalu ikuti pratinjau migrasi seperti biasa.
+Untuk pembaruan dari v3.1.70 hingga v3.1.77, buka Pusat Pembaruan, unduh paket v3.1.78, lalu ikuti pratinjau migrasi seperti biasa. Pastikan backup database penuh tersedia sebelum menjalankan migrasi.

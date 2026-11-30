@@ -1,4 +1,4 @@
 {
-    "version": "3.1.77",
-    "description": "Integritas database pasca-recovery, index dan foreign key selektif, alur hapus transaksional, serta analitik lama yang dinonaktifkan."
+    "version": "3.1.78",
+    "description": "Viewer IIIF ringkas dengan disclaimer, master penyedia arsip digital, permalink repositori, dan pencarian katalog yang lebih rapi."
 }

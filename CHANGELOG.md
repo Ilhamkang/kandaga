@@ -1,3 +1,13 @@
+# v3.1.78 — Identitas arsip digital yang ringkas dan master penyedia
+
+- Merapikan panel identitas arsip digital pada viewer IIIF menjadi satu kartu ringkas dengan Permalink dari URL repositori kanonik dan fallback ke permalink manifest.
+- Menambah panel logo penyedia di sisi kanan serta tombol **Disclaimer** bermodal yang menjelaskan bahwa KANDAGA tidak menyimpan/mengelola citra pihak lain dan tidak mengklaim hak atasnya.
+- Mengarahkan tautan viewer ke `/iiif-viewer?id=...`, mempertahankan manifest yang dibaca dari database, serta menghapus label teks `PDF`/`IIIF` tanpa menghilangkan ikon.
+- Menambah modul admin **Penyedia Arsip Digital** beserta CRUD, validasi, CSRF, dan pengamanan penggunaan.
+- Menyimpan `katalog.id_penyedia_arsip` dari form input/edit naskah dan menyamakan `penyedia_akses` dengan nama master.
+- Menambah `024_digital_provider.sql` ke paket migrasi bawaan sehingga total sembilan migrasi additif sejak baseline `3.1.70`.
+- Merapikan pencarian, filter, dan `tampil-naskah` admin dengan helper kanonik, query prepared, dan state filter yang persisten.
+
 # v3.1.77 — Integritas database dan alur hapus yang aman
 
 - Menambah `023_database_integrity.sql` untuk membersihkan orphan relasi, menghapus enam tabel `tb_junct_*`, merapikan index ganda, menambah index sekunder `katalog`, menyatukan collation, dan memasang 12 foreign key selektif `ON DELETE CASCADE`.
