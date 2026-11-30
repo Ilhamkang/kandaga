@@ -5,6 +5,7 @@ require_once __DIR__ . '/upload.php';
 require_once __DIR__ . '/log-tracker.php';
 require_once __DIR__ . '/catalog-structure.php';
 require_once __DIR__ . '/../../includes/access-options.php';
+require_once __DIR__ . '/../../includes/digital-provider.php';
 
 function kandagaIds($field) {
     $values = $_POST[$field] ?? [];
@@ -88,6 +89,20 @@ function kandagaSaveManuscript($editing = false) {
         $values[14] = trim(strip_tags($values[14]));
         $values[16] = trim(strip_tags($values[16]));
         if (mb_strlen($values[16], 'UTF-8') > 500) throw new InvalidArgumentException('Isi keterangan arsip digital maksimal 500 karakter.');
+
+        $providerReady = kandagaDigitalProviderSchemaReady($conn);
+        if ($providerReady) {
+            $rawProvider = filter_var($_POST['id_penyedia_arsip'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $providerId = $rawProvider ? (int) $rawProvider : null;
+            if ($providerId !== null) {
+                $provider = kandagaDigitalProviderFetch($conn, $providerId);
+                if (!$provider || (int) $provider['aktif'] !== 1) throw new InvalidArgumentException('Penyedia arsip digital tidak tersedia.');
+                $values[7] = (string) $provider['nama'];
+            }
+            $fields[] = 'id_penyedia_arsip';
+            $values[] = $providerId;
+        }
+
         $conn->begin_transaction(); $transaction = true;
         $old = null;
         if ($editing) {
@@ -112,7 +127,14 @@ function kandagaSaveManuscript($editing = false) {
         $image = $newFile ?? ($old['gambar'] ?? '');
         if (!$newFile && $values[12] !== '' && $values[12] !== ($old['url_gambar_eksternal'] ?? '')) $image = '';
         $values[] = $image;
-        $types = 'si' . str_repeat('s', count($fields) - 2);
+        $typeMap = ['id_lokasi' => 'i'];
+        if ($providerReady) {
+            $typeMap['id_penyedia_arsip'] = 'i';
+        }
+        $types = '';
+        foreach ($fields as $fieldName) {
+            $types .= $typeMap[$fieldName] ?? 's';
+        }
         $username = $_SESSION['username'];
         if ($editing) {
             $assignments = implode(', ', array_map(fn($name) => "$name = ?", $fields));

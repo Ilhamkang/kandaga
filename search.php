@@ -6,6 +6,7 @@
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/search-options.php';
+require_once __DIR__ . '/includes/catalog-filters.php';
 require_once __DIR__ . '/includes/bookmark-button.php';
 require_once __DIR__ . '/includes/digital-access.php';
 require_once __DIR__ . '/includes/version.php';
@@ -13,99 +14,20 @@ require_once __DIR__ . '/includes/public-page-header.php';
 
 if (!function_exists('kandagaCollectFilterOptions')) {
     /**
-     * Build every advanced-search option list from actual database relations.
-     * For each dimension, constraints from the other selected dimensions are
-     * applied, so impossible combinations never appear as choices.
-     *
-     * @return array<string, array<int, array{id:int,nama:string,jumlah:int}>>
+     * Backwards-compatible wrapper for the public search page. The facet engine
+     * now lives in includes/catalog-filters.php and reads the same canonical
+     * relations as the admin catalogue browser. The clause below is kept
+     * verbatim so public search counts do not change.
      */
     function kandagaCollectFilterOptions(mysqli $conn, array $query): array
     {
-        $definitions = [
-            'aksara' => ['id' => 'id_aksara', 'name' => 'nama_aksara', 'master' => 'tb_aksara', 'alias' => 'a', 'relation' => 'naskah_aksara', 'relation_column' => 'id_aksara'],
-            'bahasa' => ['id' => 'id_bahasa', 'name' => 'nama_bahasa', 'master' => 'tb_bahasa', 'alias' => 'b', 'relation' => 'naskah_bahasa', 'relation_column' => 'id_bahasa'],
-            'alas_tulis' => ['id' => 'id_alas_tulis', 'name' => 'nama_alas_tulis', 'master' => 'tb_alas_tulis', 'alias' => 'm', 'relation' => 'naskah_alas_tulis', 'relation_column' => 'id_alas_tulis'],
-            'id_lokasi' => ['id' => 'id_lokasi', 'name' => 'nama_tempat', 'master' => 'tb_lokasi', 'alias' => 'l', 'relation' => null, 'relation_column' => null],
-        ];
-
-        $selected = [];
-        foreach ($definitions as $param => $definition) {
-            $id = filter_var($query[$param] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            $selected[$param] = $id === false ? null : (int)$id;
-        }
-
-        $keyword = trim((string)($query['search'] ?? ''));
-        $like = '%' . $keyword . '%';
-        $sets = [];
-
-        foreach ($definitions as $param => $definition) {
-            $conditions = [];
-            $params = [];
-            $types = '';
-
-            foreach ($definitions as $otherParam => $otherDefinition) {
-                if ($otherParam === $param || $selected[$otherParam] === null) continue;
-                if ($otherParam === 'id_lokasi') {
-                    $conditions[] = 'k.id_lokasi = ?';
-                } else {
-                    $conditions[] = 'EXISTS (SELECT 1 FROM ' . $otherDefinition['relation'] . ' rel_' . $otherParam
-                        . ' WHERE rel_' . $otherParam . '.id_naskah = k.id AND rel_' . $otherParam . '.' . $otherDefinition['relation_column'] . ' = ?)';
-                }
-                $params[] = $selected[$otherParam];
-                $types .= 'i';
-            }
-
-            if ($keyword !== '') {
-                $conditions[] = "(k.judul LIKE ? OR l.nama_tempat LIKE ? OR l.negara LIKE ? OR k.kode_inventaris LIKE ? OR k.riwayat_naskah LIKE ? OR k.deskripsi_fisik LIKE ? OR k.deskripsi_isi LIKE ? OR k.kata_kunci LIKE ? OR EXISTS (SELECT 1 FROM naskah_aksara na JOIN tb_aksara a ON a.id_aksara = na.id_aksara WHERE na.id_naskah = k.id AND a.nama_aksara LIKE ?) OR EXISTS (SELECT 1 FROM naskah_bahasa nb JOIN tb_bahasa b ON b.id_bahasa = nb.id_bahasa WHERE nb.id_naskah = k.id AND b.nama_bahasa LIKE ?) OR EXISTS (SELECT 1 FROM naskah_alas_tulis nat JOIN tb_alas_tulis at ON at.id_alas_tulis = nat.id_alas_tulis WHERE nat.id_naskah = k.id AND at.nama_alas_tulis LIKE ?))";
-                for ($i = 0; $i < 11; $i++) { $params[] = $like; $types .= 's'; }
-            }
-
-            $where = $conditions ? implode(' AND ', $conditions) : '1=1';
-
-            if ($definition['relation'] !== null) {
-                $sql = 'SELECT ' . $definition['alias'] . '.' . $definition['id'] . ' AS id, '
-                    . $definition['alias'] . '.' . $definition['name'] . ' AS nama, COUNT(DISTINCT k.id) AS jumlah '
-                    . 'FROM ' . $definition['master'] . ' ' . $definition['alias'] . ' '
-                    . 'JOIN ' . $definition['relation'] . ' rel_self ON rel_self.' . $definition['relation_column'] . ' = ' . $definition['alias'] . '.' . $definition['id'] . ' '
-                    . 'JOIN katalog k ON k.id = rel_self.id_naskah '
-                    . 'LEFT JOIN tb_lokasi l ON l.id_lokasi = k.id_lokasi '
-                    . 'WHERE ' . $where . ' '
-                    . 'GROUP BY ' . $definition['alias'] . '.' . $definition['id'] . ', ' . $definition['alias'] . '.' . $definition['name'] . ' '
-                    . 'ORDER BY ' . $definition['alias'] . '.' . $definition['name'];
-            } else {
-                $sql = 'SELECT l.id_lokasi AS id, l.nama_tempat AS nama, COUNT(DISTINCT k.id) AS jumlah '
-                    . 'FROM tb_lokasi l JOIN katalog k ON k.id_lokasi = l.id_lokasi '
-                    . 'WHERE ' . $where . ' GROUP BY l.id_lokasi, l.nama_tempat ORDER BY l.nama_tempat';
-            }
-
-            $stmt = mysqli_prepare($conn, $sql);
-            if (!$stmt) throw new RuntimeException('Gagal menyiapkan opsi filter.');
-            if ($params) mysqli_stmt_bind_param($stmt, $types, ...$params);
-            mysqli_stmt_execute($stmt);
-            $res = mysqli_stmt_get_result($stmt);
-
-            $options = [];
-            while ($row = mysqli_fetch_assoc($res)) {
-                $options[(int)$row['id']] = ['id' => (int)$row['id'], 'nama' => (string)$row['nama'], 'jumlah' => (int)$row['jumlah']];
-            }
-            mysqli_stmt_close($stmt);
-
-            // Keep the current value visible even when another selection makes it
-            // impossible, so the user can see and undo a conflicting URL state.
-            if ($selected[$param] !== null && !isset($options[$selected[$param]])) {
-                $stmtName = mysqli_prepare($conn, 'SELECT ' . $definition['name'] . ' AS nama FROM ' . $definition['master'] . ' WHERE ' . $definition['id'] . ' = ?');
-                mysqli_stmt_bind_param($stmtName, 'i', $selected[$param]);
-                mysqli_stmt_execute($stmtName);
-                $fallback = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtName));
-                mysqli_stmt_close($stmtName);
-                $options[$selected[$param]] = ['id' => $selected[$param], 'nama' => $fallback['nama'] ?? ('#' . $selected[$param]), 'jumlah' => 0];
-            }
-
-            $sets[$param] = array_values($options);
-            usort($sets[$param], static function ($a, $b) { return strcasecmp($a['nama'], $b['nama']); });
-        }
-
-        return $sets;
+        $like = '%' . trim((string)($query['search'] ?? '')) . '%';
+        $keywordClause = "(k.judul LIKE ? OR l.nama_tempat LIKE ? OR l.negara LIKE ? OR k.kode_inventaris LIKE ? OR k.riwayat_naskah LIKE ? OR k.deskripsi_fisik LIKE ? OR k.deskripsi_isi LIKE ? OR k.kata_kunci LIKE ? OR EXISTS (SELECT 1 FROM naskah_aksara na JOIN tb_aksara a ON a.id_aksara = na.id_aksara WHERE na.id_naskah = k.id AND a.nama_aksara LIKE ?) OR EXISTS (SELECT 1 FROM naskah_bahasa nb JOIN tb_bahasa b ON b.id_bahasa = nb.id_bahasa WHERE nb.id_naskah = k.id AND b.nama_bahasa LIKE ?) OR EXISTS (SELECT 1 FROM naskah_alas_tulis nat JOIN tb_alas_tulis at ON at.id_alas_tulis = nat.id_alas_tulis WHERE nat.id_naskah = k.id AND at.nama_alas_tulis LIKE ?))";
+        return kandagaCatalogFacetOptions($conn, $query, kandagaCatalogFilterDefinitions(['aksara', 'bahasa', 'alas_tulis', 'id_lokasi']), [
+            'keyword_clause' => $keywordClause,
+            'keyword_params' => array_fill(0, 11, $like),
+            'keyword_types' => str_repeat('s', 11),
+        ]);
     }
 }
 

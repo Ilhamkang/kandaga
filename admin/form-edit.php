@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/ownership.php';
 require_once __DIR__ . '/includes/catalog-structure.php';
 require_once __DIR__ . '/../includes/access-options.php';
+require_once __DIR__ . '/../includes/digital-provider.php';
 ini_set('display_errors', 0);
 error_reporting(E_ALL);
 
@@ -41,6 +42,12 @@ $data_bahasa = mysqli_query($conn, "SELECT id_bahasa, nama_bahasa FROM tb_bahasa
 $data_aksara = mysqli_query($conn, "SELECT id_aksara, nama_aksara FROM tb_aksara ORDER BY nama_aksara ASC");
 $data_alas   = mysqli_query($conn, "SELECT id_alas_tulis, nama_alas_tulis FROM tb_alas_tulis ORDER BY nama_alas_tulis ASC");
 $data_lokasi = mysqli_query($conn, "SELECT id_lokasi, nama_tempat FROM tb_lokasi ORDER BY nama_tempat ASC");
+$penyedia_options = kandagaDigitalProviderOptions($conn);
+$penyedia_terpilih = 0;
+$penyedia_saat_ini = kandagaDigitalProviderResolve($conn, $naskah);
+if ($penyedia_saat_ini) {
+    $penyedia_terpilih = (int) $penyedia_saat_ini['id_penyedia_arsip'];
+}
 
 // 3. Ambil Data Relasi Eksisting (Many-to-Many) untuk Pre-populate Form
 function getSelectedRelasi($conn, $tableJunction, $colId, $id_naskah) {
@@ -372,10 +379,26 @@ $parent_options = mysqli_query($conn, "SELECT id, judul, kode_inventaris FROM ka
         <hr>
         <p class="small text-muted">Tautan dan penyedia arsip digital</p>
 
+        <?php if ($penyedia_options): ?>
+        <div class="row mb-3 align-items-center">
+            <label class="col-md-3 col-form-label">Penyedia Arsip Digital</label>
+            <div class="col-md-9">
+                <select name="id_penyedia_arsip" class="form-control">
+                    <option value="">— Tidak dipilih —</option>
+                    <?php foreach ($penyedia_options as $penyedia_id => $penyedia_nama): ?>
+                        <option value="<?= (int) $penyedia_id ?>" <?= (int) $penyedia_id === $penyedia_terpilih ? 'selected' : '' ?>><?= htmlspecialchars($penyedia_nama, ENT_QUOTES, 'UTF-8') ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <div class="form-text">Memilih penyedia akan mengisi nama penyedia Akses otomatis.</div>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <div class="row mb-3 align-items-center">
             <label class="col-md-3 col-form-label">Penyedia Akses</label>
             <div class="col-md-9">
                 <input type="text" name="penyedia_akses" class="form-control" value="<?= htmlspecialchars($naskah['penyedia_akses'] ?? '') ?>">
+                <div class="form-text">Teks bebas untuk data lama atau penyedia yang belum terdaftar.</div>
             </div>
         </div>
 

@@ -6,6 +6,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/ownership.php';
 require_once __DIR__ . '/includes/catalog-structure.php';
 require_once __DIR__ . '/../includes/access-options.php';
+require_once __DIR__ . '/../includes/digital-provider.php';
 ini_set('display_errors', 0);
 error_reporting(E_ALL);
 
@@ -18,6 +19,7 @@ while ($lokasi_row = mysqli_fetch_assoc($lokasi_query)) {
     if (kandagaBolehLokasi($conn, (int)$lokasi_row['id_lokasi'])) $data_lokasi[] = $lokasi_row;
 }
 $parent_options = mysqli_query($conn, "SELECT id, judul, kode_inventaris FROM katalog ORDER BY kode_inventaris, judul");
+$penyedia_options = kandagaDigitalProviderOptions($conn);
 ?>
 
 <?php if (!defined('KANDAGA_ADMIN_SHELL')): ?>
@@ -277,11 +279,28 @@ $parent_options = mysqli_query($conn, "SELECT id, judul, kode_inventaris FROM ka
     <hr>
     <p class="small text-muted">Tautan dan penyedia arsip digital</p>
 
+    <!-- Penyedia Arsip Digital -->
+    <?php if ($penyedia_options): ?>
+    <div class="row mb-3 align-items-center">
+        <label class="col-md-3 col-form-label">Penyedia Arsip Digital</label>
+        <div class="col-md-9">
+            <select name="id_penyedia_arsip" class="form-control">
+                <option value="">— Tidak dipilih —</option>
+                <?php foreach ($penyedia_options as $penyedia_id => $penyedia_nama): ?>
+                    <option value="<?= (int) $penyedia_id ?>"><?= htmlspecialchars($penyedia_nama, ENT_QUOTES, 'UTF-8') ?></option>
+                <?php endforeach; ?>
+            </select>
+            <div class="form-text">Memilih penyedia akan mengisi nama penyedia Akses otomatis.</div>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <!-- Penyedia Akses -->
     <div class="row mb-3 align-items-center">
         <label class="col-md-3 col-form-label">Penyedia Akses</label>
         <div class="col-md-9">
             <input type="text" name="penyedia_akses" class="form-control">
+            <div class="form-text">Teks bebas untuk data lama atau penyedia yang belum terdaftar.</div>
         </div>
     </div>
 

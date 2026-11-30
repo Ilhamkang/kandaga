@@ -37,8 +37,7 @@ if (!function_exists('kandagaNormalizeDigitalUrl')) {
         $manifest = kandagaNormalizeDigitalUrl($row['iiif_manifest'] ?? '');
         if ($manifest !== '') {
             $base = defined('BASE_URL') ? BASE_URL : '';
-            $viewer = $base . '/iiif-viewer.php?id=' . rawurlencode((string) $id)
-                . '&manifest=' . rawurlencode($manifest);
+            $viewer = $base . '/iiif-viewer?id=' . rawurlencode((string) $id);
             $items[] = [
                 'type' => 'iiif',
                 'href' => $viewer,

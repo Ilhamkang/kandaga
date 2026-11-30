@@ -28,6 +28,7 @@ $adminSharedStyles = [
     'admin/assets/css/admin-user-status.css',
 ];
 $adminPageStyles = [
+    'tampil-naskah' => ['admin/assets/css/admin-catalog-search.css'],
     'inbox' => ['admin/assets/css/style-inbox.css'],
     'feedback-naskah' => ['admin/assets/css/style-inbox.css', 'admin/assets/css/feedback-naskah.css'],
     'update' => ['admin/assets/css/update-center.css'],
@@ -77,13 +78,13 @@ $allowed_pages = [
     'profil-user', 'feedback-naskah', 'inbox', 'daftar-pustaka', 'form-bibliografi', 'form-pendaftaran-user',
     'status-pengguna', 'daftar-pengguna', 'log-user',
     'statistik', 'form-kabar', 'daftar-post', 'form-edit-kabar',
-    'form-kurasi-koleksi', 'manage-referensi', 'media-library', 'pengaturan'
+    'form-kurasi-koleksi', 'manage-referensi', 'penyedia-arsip', 'media-library', 'pengaturan'
 ];
 
 $admin_only_pages = [
     'daftar-pengguna', 'cek_sesi', 'update','test-download',
     'status-pengguna', 'log-user', 'statistik', 'feedback-naskah', 'inbox', 'form-pendaftaran-user', 'metadata-importer', 'catalog-importer',
-    'form-kabar', 'daftar-post', 'form-edit-kabar', 'form-kurasi-koleksi', 'manage-referensi', 'media-library', 'pengaturan'
+    'form-kabar', 'daftar-post', 'form-edit-kabar', 'form-kurasi-koleksi', 'manage-referensi', 'penyedia-arsip', 'media-library', 'pengaturan'
 ];
 
 if (!in_array($page, $allowed_pages)) { $page = 'dashboard'; }
@@ -130,10 +131,10 @@ $path_foto_user = BASE_URL . "/assets/images/user/" . $foto_user;
 
 <?php include __DIR__ . '/../includes/module-head.php'; ?>
 <?php foreach ($adminSharedStyles as $adminStyle): ?>
-    <link rel="stylesheet" href="<?= BASE_URL ?>/<?= htmlspecialchars($adminStyle, ENT_QUOTES, 'UTF-8') ?>?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/<?= htmlspecialchars($adminStyle, ENT_QUOTES, 'UTF-8') ?>?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>&mtime=<?= filemtime(dirname(__DIR__).'/'.$adminStyle) ?>">
 <?php endforeach; ?>
 <?php foreach ($adminPageStyles[$page] ?? [] as $adminPageStyle): ?>
-    <link rel="stylesheet" href="<?= BASE_URL ?>/<?= htmlspecialchars($adminPageStyle, ENT_QUOTES, 'UTF-8') ?>?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/<?= htmlspecialchars($adminPageStyle, ENT_QUOTES, 'UTF-8') ?>?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>&mtime=<?= filemtime(dirname(__DIR__).'/'.$adminPageStyle) ?>">
 <?php endforeach; ?>
     <link rel="stylesheet" href="<?= BASE_URL ?>/admin/assets/css/admin-theme.css?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>">
 </head>
@@ -218,6 +219,7 @@ $path_foto_user = BASE_URL . "/assets/images/user/" . $foto_user;
                 <?php if ($role_user === 'admin'): ?>
                 <a id="metadataImporterNav" href="index.php?page=metadata-importer" class="nav-link <?= ($page === 'metadata-importer') ? 'active' : ''; ?>"><i class="fa-solid fa-file-import"></i> <span>Metadata Importer</span></a>
                 <a href="index.php?page=manage-referensi" class="nav-link <?= ($page == 'manage-referensi') ? 'active' : ''; ?>"><i class="fa-solid fa-scroll"></i> <span>Preferensi Katalog</span></a>
+                <a href="index.php?page=penyedia-arsip" class="nav-link <?= ($page === 'penyedia-arsip') ? 'active' : ''; ?>"><i class="fa-solid fa-handshake"></i> <span>Penyedia Arsip Digital</span></a>
                 <a href="index.php?page=media-library" class="nav-link <?= ($page === 'media-library') ? 'active' : ''; ?>"><i class="fa-solid fa-folder-open"></i> <span>Pustaka Media</span></a>
                 <a href="index.php?page=form-kurasi-koleksi" class="nav-link <?= ($page == 'form-kurasi-koleksi') ? 'active' : ''; ?>"><i class="fa-solid fa-scroll"></i> <span>Kurator</span></a>
                 <a href="index.php?page=pengaturan" class="nav-link <?= ($page == 'pengaturan') ? 'active' : ''; ?>"><i class="fa-solid fa-sliders"></i> <span>Pengaturan</span></a>

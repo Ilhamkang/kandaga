@@ -366,7 +366,7 @@ $repoUrlValid = filter_var($repoUrl, FILTER_VALIDATE_URL)
 $pdfUrl = trim((string)($row['url_pdf'] ?? ''));
 $pdfUrlValid = filter_var($pdfUrl, FILTER_VALIDATE_URL)
     && in_array(strtolower((string)parse_url($pdfUrl, PHP_URL_SCHEME)), ['http', 'https'], true);
-$iiifViewerUrl = BASE_URL . '/iiif-viewer.php?id=' . (int)$row['id'] . '&manifest=' . urlencode((string)($row['iiif_manifest'] ?? ''));
+$iiifViewerUrl = BASE_URL . '/iiif-viewer?id=' . (int)$row['id'];
 $foto_lokasi = !empty($row['foto_lokasi'])
     ? BASE_URL . '/assets/images/' . $row['foto_lokasi']
     : BASE_URL . '/assets/images/msc-placeholder.png';
@@ -455,13 +455,11 @@ $foto_lokasi = !empty($row['foto_lokasi'])
                                         <?php if ($pdfUrlValid): ?>
                                             <a href="<?= htmlspecialchars($pdfUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="detail-access-viewer__link" aria-label="Buka arsip PDF">
                                                 <i class="fa-solid fa-file-pdf fa-3x detail-access-viewer__pdf" aria-hidden="true"></i>
-                                                <span class="small fw-bold">PDF</span>
                                             </a>
                                         <?php endif; ?>
                                         <?php if (!empty($row['iiif_manifest'])): ?>
                                             <a href="<?= htmlspecialchars($iiifViewerUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" class="detail-access-viewer__link" aria-label="Buka penayang IIIF">
                                                 <img src="<?= htmlspecialchars(BASE_URL . '/assets/images/iiif-icon.png', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="" class="detail-access-viewer__iiif" width="45" height="45">
-                                                <span class="small fw-bold">IIIF</span>
                                             </a>
                                         <?php endif; ?>
                                     </div>
