@@ -33,6 +33,7 @@ $adminPageStyles = [
     'feedback-naskah' => ['admin/assets/css/style-inbox.css', 'admin/assets/css/feedback-naskah.css'],
     'update' => ['admin/assets/css/update-center.css'],
     'media-library' => ['admin/assets/css/admin-media.css'],
+    'laporan' => ['admin/assets/css/admin-laporan.css'],
 ];
 
 // Maintenance Mode Check
@@ -79,14 +80,14 @@ $allowed_pages = [
     'status-pengguna', 'daftar-pengguna', 'log-user',
     'statistik', 'form-kabar', 'daftar-post', 'form-edit-kabar',
     'form-kurasi-koleksi', 'manage-referensi', 'penyedia-arsip', 'media-library', 'pengaturan',
-    'takedown-log'
+    'takedown-log', 'laporan'
 ];
 
 $admin_only_pages = [
     'daftar-pengguna', 'cek_sesi', 'update','test-download',
     'status-pengguna', 'log-user', 'statistik', 'feedback-naskah', 'inbox', 'form-pendaftaran-user', 'metadata-importer', 'catalog-importer',
     'form-kabar', 'daftar-post', 'form-edit-kabar', 'form-kurasi-koleksi', 'manage-referensi', 'penyedia-arsip', 'media-library', 'pengaturan',
-    'takedown-log'
+    'takedown-log', 'laporan'
 ];
 
 if (!in_array($page, $allowed_pages)) { $page = 'dashboard'; }
@@ -241,6 +242,7 @@ $path_foto_user = BASE_URL . "/assets/images/user/" . $foto_user;
                 <div class="sidebar-heading">Properti Sistem</div>
                 <hr class="sidebar-divider">
                 <a href="index.php?page=statistik" class="nav-link <?= ($page == 'statistik') ? 'active' : ''; ?>"><i class="fa-solid fa-chart-line"></i> <span>Statistik Katalog</span></a>
+                <a href="index.php?page=laporan" class="nav-link <?= ($page == 'laporan') ? 'active' : ''; ?>"><i class="fa-solid fa-file-circle-check"></i> <span>Laporan Terpadu</span></a>
                 <a href="index.php?page=update" class="nav-link <?= ($page == 'update') ? 'active' : ''; ?>">
                     <i class="fa-solid fa-cloud-arrow-down"></i> <span>Pusat Pembaruan</span>
                     <?php if ($update_available): ?>

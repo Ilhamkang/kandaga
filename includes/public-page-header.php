@@ -103,7 +103,7 @@ if (!function_exists('kandagaSearchHero')) {
             . '<button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass me-1" aria-hidden="true"></i><span>Cari naskah</span></button>'
             . '</div>'
             . '</form>'
-            . '<div class="kandaga-search-hero__meta">'
+            . '<div class="kandaga-search-hero__meta d-none d-md-flex">'
             . '<button type="button" class="kandaga-search-hero__advanced" data-bs-toggle="modal" data-bs-target="#searchFiltersModal" aria-controls="searchFiltersModal"><i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>Pencarian lanjutan</button>'
             . '</div>'
             . '<div class="kandaga-search-hero__chips">' . $chips . '</div>'

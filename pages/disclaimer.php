@@ -94,7 +94,7 @@ require_once __DIR__ . '/../includes/public-page-header.php';
     <ul>
         <li><strong>Atribusi Karya Bibliografi:</strong> Data penomoran, deskripsi fisik, kolofon, atau catatan sejarah naskah yang disadur dari katalog cetak klasik, buku inventaris lama, disertasi, maupun jurnal ilmiah wajib mencantumkan sumber referensi primernya secara presisi di dalam sistem KANDAGA.</li>
         <li><strong>Sitasi Ganda:</strong> Pengguna yang mengutip data dari platform ini untuk karya ilmiah dianjurkan menerapkan sitasi ganda: mengutip KANDAGA sebagai penyedia katalog bersama digital, sekaligus sumber bibliografi primer yang tertera pada kartu deskripsi naskah.</li>
-        <li><strong>Privasi Lokasi Koleksi:</strong> Untuk koleksi pribadi/perorangan, halaman publik hanya menampilkan kota/kabupaten. Alamat lengkap, detail kontak, dan foto lokasi hanya tersedia di halaman admin dan laporan internal katalog, kecuali terdapat persetujuan tertulis untuk menampilkannya.</li>
+        <li><strong>Privasi Lokasi Koleksi:</strong> Untuk koleksi pribadi/perorangan, halaman publik hanya menampilkan kecamatan, kabupaten/kota, dan provinsi bila tercatat, serta foto lokasi generik bila tersedia. Alamat lengkap dan detail kontak tidak ditampilkan, kecuali terdapat persetujuan tertulis untuk menampilkannya.</li>
     </ul>
 
     <h4><i class="fas fa-hand-holding-heart"></i> 6. Kebijakan Non-Komersial dan Transparansi Pemeliharaan</h4>

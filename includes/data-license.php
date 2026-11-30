@@ -162,10 +162,92 @@ if (!function_exists('kandagaImageProvenance')) {
     }
 }
 
+if (!function_exists('kandagaPublicLocationParts')) {
+    /**
+     * Satuan administratif yang boleh ditampilkan publik untuk lokasi pribadi.
+     * Hanya kecamatan, kabupaten/kota, dan provinsi yang diambil; jalan, nomor,
+     * kode pos, kontak, dan foto tidak pernah masuk ke keluaran ini.
+     *
+     * @param array<string,mixed> $row
+     * @return array<int,string>
+     */
+    function kandagaPublicLocationParts(array $row): array
+    {
+        $kota = trim(preg_replace('/\s+/u', ' ', strip_tags((string) ($row['kota_kabupaten'] ?? ''))));
+        $alamat = trim(preg_replace('/\s+/u', ' ', strip_tags((string) ($row['alamat'] ?? ''))));
+        $sumber = $alamat;
+        if ($kota !== '' && stripos($sumber, $kota) === false) $sumber .= ', ' . $kota;
+
+        $bagian = [];
+        $tambah = static function (string $label) use (&$bagian): void {
+            $label = trim(preg_replace('/\s+/u', ' ', $label));
+            $label = trim(preg_replace('/\s+\d{4,5}$/u', '', $label));
+            if ($label === '') return;
+            $kunci = strtolower(preg_replace(
+                '/^(Provinsi|Daerah Khusus Ibukota|DKI|Kota|Kabupaten|Kab\.|Kecamatan|Kec\.)\s+/iu',
+                '',
+                $label
+            ));
+            foreach ($bagian as $ada) {
+                $kunciAda = strtolower(preg_replace(
+                    '/^(Provinsi|Daerah Khusus Ibukota|DKI|Kota|Kabupaten|Kab\.|Kecamatan|Kec\.)\s+/iu',
+                    '',
+                    $ada
+                ));
+                if ($kunciAda === $kunci) return;
+            }
+            $bagian[] = $label;
+        };
+
+        if (preg_match('/(?:Kecamatan|Kec\.)\s+([^,]+)/iu', $sumber, $cocok)) {
+            $tambah('Kecamatan ' . trim($cocok[1]));
+        }
+
+        $adaKabupaten = false;
+        if (preg_match('/(?<!Ibukota)\b(Kabupaten|Kab\.|Kota)\s+([^,]+)/iu', $sumber, $cocok)) {
+            $jenis = preg_replace('/^Kab\./iu', 'Kabupaten', trim($cocok[1]));
+            $tambah($jenis . ' ' . trim($cocok[2]));
+            $adaKabupaten = true;
+        }
+        if ($kota !== '' && !$adaKabupaten) {
+            $tambah(preg_replace('/^Kab\./iu', 'Kabupaten', $kota));
+        }
+
+        $adaProvinsi = false;
+        if (preg_match('/(?:Provinsi|Daerah Khusus Ibukota|DKI)\s+[^,]+/iu', $sumber, $cocok)) {
+            $tambah(trim($cocok[0]));
+            $adaProvinsi = true;
+        }
+        if (!$adaProvinsi) {
+            $daftarProvinsi = [
+                'Aceh', 'Bali', 'Banten', 'Bengkulu', 'DI Yogyakarta', 'DKI Jakarta',
+                'Gorontalo', 'Jambi', 'Jawa Barat', 'Jawa Tengah', 'Jawa Timur',
+                'Kalimantan Barat', 'Kalimantan Selatan', 'Kalimantan Tengah',
+                'Kalimantan Timur', 'Kalimantan Utara', 'Kepulauan Bangka Belitung',
+                'Kepulauan Riau', 'Lampung', 'Maluku', 'Maluku Utara',
+                'Nusa Tenggara Barat', 'Nusa Tenggara Timur', 'Papua', 'Papua Barat',
+                'Papua Barat Daya', 'Papua Pegunungan', 'Papua Selatan', 'Papua Tengah',
+                'Riau', 'Sulawesi Barat', 'Sulawesi Selatan', 'Sulawesi Tengah',
+                'Sulawesi Tenggara', 'Sulawesi Utara', 'Sumatera Barat',
+                'Sumatera Selatan', 'Sumatera Utara',
+            ];
+            foreach ($daftarProvinsi as $provinsi) {
+                if (preg_match('/(?<![[:alpha:]])' . preg_quote($provinsi, '/') . '(?![[:alpha:]])/iu', $sumber)) {
+                    $tambah($provinsi);
+                    break;
+                }
+            }
+        }
+
+        return $bagian;
+    }
+}
+
 if (!function_exists('kandagaPublicLocationInfo')) {
     /**
      * Alamat lengkap hanya dipublikasikan untuk institusi atau bila ada izin
-     * tertulis. Detail penuh tetap tersedia di panel admin dan laporan internal.
+     * tertulis. Untuk lokasi pribadi, publik hanya melihat kecamatan,
+     * kabupaten/kota, provinsi bila tercatat, serta foto lokasi generik.
      *
      * @param array<string,mixed> $row
      * @return array{alamat:string,foto:string,ringkas:bool,catatan:string}
@@ -176,7 +258,6 @@ if (!function_exists('kandagaPublicLocationInfo')) {
         $diizinkan = $jenis === 'institusi' || !empty($row['izin_tampil_alamat']);
         $negara = trim((string) ($row['negara'] ?? ''));
         $lengkap = trim((string) ($row['alamat'] ?? ''));
-        $kota = trim((string) ($row['kota_kabupaten'] ?? ''));
 
         if ($diizinkan) {
             $alamat = trim($lengkap . ' ' . $negara);
@@ -188,12 +269,13 @@ if (!function_exists('kandagaPublicLocationInfo')) {
             ];
         }
 
-        $alamat = trim($kota . ' ' . ($kota !== '' && $negara !== '' ? '· ' : '') . $negara);
+        $bagian = kandagaPublicLocationParts($row);
+        if (!$bagian && $negara !== '') $bagian[] = $negara;
         return [
-            'alamat' => $alamat !== '' ? $alamat : 'Lokasi pribadi/komunitas',
-            'foto' => '',
+            'alamat' => $bagian ? implode(' · ', $bagian) : 'Lokasi pribadi/komunitas',
+            'foto' => $jenis === 'pribadi' ? trim((string) ($row['foto_lokasi'] ?? '')) : '',
             'ringkas' => true,
-            'catatan' => 'Alamat lengkap dan foto lokasi hanya tersedia di panel admin dan laporan internal katalog.',
+            'catatan' => '',
         ];
     }
 }

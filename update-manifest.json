@@ -539,9 +539,9 @@
             ]
         },
         {
-            "id": "026_location_privacy",
-            "path": "migrations/026_location_privacy.sql",
-            "sha256": "a0a9037e9c468f57981ba44739d81e99589664ae358d36b0e87c87e53062d268",
+            "id": "027_location_privacy_compat",
+            "path": "migrations/027_location_privacy_compat.sql",
+            "sha256": "439a1a44c006bce96f564dd74778216c748ef8354c022c7ba6c7e62a6dec9758",
             "idempotent": true,
             "backward_compatible": true,
             "checks": [

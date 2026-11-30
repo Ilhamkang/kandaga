@@ -1,0 +1,224 @@
+/* Laporan Terpadu — admin-only reporting surface. */
+.laporan-filter {
+    background: var(--kandaga-card, #fff);
+    border: 1px solid var(--kandaga-border, #e3e6f0);
+    border-radius: var(--kandaga-radius-lg, .75rem);
+    padding: 1rem;
+}
+.laporan-filter .form-label {
+    color: var(--kandaga-muted, #6c757d);
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    margin-bottom: .25rem;
+    text-transform: uppercase;
+}
+.laporan-tabs .btn {
+    border-radius: 999px;
+    font-size: .875rem;
+    padding: .4rem .9rem;
+}
+.laporan-tabs .btn.active {
+    background: var(--kandaga-primary, #4e73df);
+    border-color: var(--kandaga-primary, #4e73df);
+    color: #fff;
+}
+.laporan-meta {
+    align-items: baseline;
+    border-bottom: 1px solid var(--kandaga-border, #e3e6f0);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: .8125rem;
+    gap: .5rem 1rem;
+    justify-content: space-between;
+    margin-bottom: .75rem;
+    padding-bottom: .5rem;
+}
+.laporan-table {
+    font-size: .8125rem;
+    min-width: 1180px;
+}
+.laporan-table thead th {
+    background: #f8f9fc;
+    border-bottom-width: 1px;
+    color: var(--kandaga-muted, #6c757d);
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.laporan-table td {
+    vertical-align: top;
+}
+.laporan-id,
+.laporan-tanggal {
+    color: var(--kandaga-muted, #6c757d);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.laporan-sub {
+    color: var(--kandaga-muted, #6c757d);
+    font-size: .75rem;
+    margin-top: .15rem;
+}
+.laporan-link {
+    color: var(--kandaga-primary, #4e73df);
+    text-decoration: none;
+}
+.laporan-link:hover {
+    text-decoration: underline;
+}
+.laporan-badge {
+    font-size: .68rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.laporan-license {
+    color: var(--kandaga-muted, #6c757d);
+    display: block;
+    font-size: .7rem;
+    line-height: 1.35;
+    max-width: 16rem;
+}
+.laporan-alamat,
+.laporan-keterangan {
+    max-width: 18rem;
+}
+.laporan-aksi {
+    text-align: right;
+    white-space: nowrap;
+}
+.laporan-card {
+    border: 1px solid var(--kandaga-border, #e3e6f0) !important;
+}
+.laporan-card-title {
+    color: var(--kandaga-heading, #2e3650);
+    font-size: .9375rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+.laporan-card-meta,
+.laporan-card-note {
+    color: var(--kandaga-muted, #6c757d);
+    font-size: .78rem;
+    line-height: 1.45;
+}
+.laporan-card-foot {
+    border-top: 1px solid var(--kandaga-border, #e3e6f0);
+    display: flex;
+    font-size: .75rem;
+    gap: 1rem;
+    justify-content: space-between;
+    margin-top: .75rem;
+    padding-top: .5rem;
+}
+.laporan-empty {
+    border: 1px dashed var(--kandaga-border, #e3e6f0);
+    border-radius: var(--kandaga-radius-lg, .75rem);
+    color: var(--kandaga-muted, #6c757d);
+    padding: 3rem 1rem;
+    text-align: center;
+}
+.laporan-pagination .page-link {
+    font-size: .75rem;
+    padding: .25rem .55rem;
+}
+.laporan-pagination-note {
+    font-size: .7rem;
+}
+#laporanCetak {
+    display: none;
+}
+.laporan-print-doc {
+    color: #111;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 9pt;
+}
+.laporan-print-head {
+    border-bottom: 2px solid #222;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+}
+.laporan-print-brand {
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: .08em;
+    margin: 0 0 4px;
+}
+.laporan-print-head h1 {
+    font-size: 16pt;
+    margin: 0 0 4px;
+}
+.laporan-print-head p {
+    margin: 0 0 2px;
+}
+.laporan-print-filter {
+    font-size: 8pt;
+    word-break: break-word;
+}
+.laporan-print-warning {
+    color: #8a4b00;
+    font-weight: 700;
+}
+.laporan-print-foot {
+    border-top: 1px solid #999;
+    font-size: 7.5pt;
+    margin-top: 14px;
+    padding-top: 6px;
+}
+.laporan-print-doc table,
+.laporan-print-doc .laporan-table {
+    font-size: 8pt;
+    min-width: 0 !important;
+    width: 100%;
+}
+.laporan-print-doc thead {
+    display: table-header-group;
+}
+.laporan-print-doc tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+.laporan-print-doc th,
+.laporan-print-doc td {
+    border: 1px solid #bbb;
+    padding: 4px 5px;
+    vertical-align: top;
+}
+.laporan-print-doc .laporan-aksi,
+.laporan-print-doc .laporan-badge,
+.laporan-print-doc .laporan-license {
+    font-size: 7pt;
+}
+
+@media print {
+    @page {
+        margin: 14mm 12mm;
+    }
+    body.kandaga-admin-shell .navbar,
+    body.kandaga-admin-shell #sidebar,
+    .laporan-filter,
+    .laporan-actions,
+    .laporan-result,
+    .laporan-page-header__actions {
+        display: none !important;
+    }
+    body.kandaga-admin-shell #main-wrapper,
+    body.kandaga-admin-shell #kontenUtama,
+    body.kandaga-admin-shell #adminModule,
+    body.kandaga-admin-shell #adminModule > .container-fluid {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+    }
+    #adminModule > *:not(#laporanModule),
+    #laporanModule > *:not(#laporanCetak) {
+        display: none !important;
+    }
+    #laporanModule,
+    #laporanCetak {
+        display: block !important;
+    }
+}

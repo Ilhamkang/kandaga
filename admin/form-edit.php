@@ -110,7 +110,16 @@ $parent_options = mysqli_query($conn, "SELECT id, judul, kode_inventaris FROM ka
 
 <?php if (!defined('KANDAGA_ADMIN_SHELL')): ?><div class="container-fluid admin-module-surface py-4"><?php endif; ?>
 
-<div class="admin-page-header"><div><h1><i class="fa-solid fa-pen-to-square me-2" aria-hidden="true"></i>Edit Naskah: <?= htmlspecialchars($naskah['judul']) ?></h1><p class="mb-0">Perbarui metadata, relasi, dan informasi akses naskah ini.</p></div></div>
+<div class="admin-page-header">
+    <div class="admin-page-header__copy">
+        <h1><i class="fa-solid fa-pen-to-square me-2" aria-hidden="true"></i>Edit Naskah: <span id="editJudulNaskah"><?= htmlspecialchars($naskah['judul']) ?></span></h1>
+        <p class="mb-0" id="editStatusNaskah">Perbarui metadata, relasi, dan informasi akses naskah ini.</p>
+    </div>
+    <div class="admin-page-header__actions">
+        <a href="<?= BASE_URL ?>/detail.php?id=<?= (int) $id_naskah ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary shadow-sm"><i class="fa-solid fa-arrow-up-right-from-square me-1" aria-hidden="true"></i>Lihat Detail Naskah</a>
+        <a href="index.php?page=tampil-naskah" class="btn btn-light shadow-sm"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Kembali ke Daftar Naskah</a>
+    </div>
+</div>
 
 <form id="formEditNaskah" method="POST" enctype="multipart/form-data">
     <input type="hidden" name="id" value="<?= $id_naskah ?>">
@@ -644,6 +653,7 @@ window.BibliografiModule = (function(){
 // AJAX SUBMIT FORM EDIT
 $('#formEditNaskah').on('submit', function(e){
     e.preventDefault();
+    const $formEdit = $(this);
 
     // --- TAMBAHKAN INI ---
     // Pastikan data dari TinyMCE dipindahkan ke textarea sebelum FormData dibuat
@@ -663,13 +673,11 @@ $('#formEditNaskah').on('submit', function(e){
         processData: false,
         success: function(res){
             if (!res.success) { Swal.fire('Gagal', res.message || 'Penyimpanan gagal', 'error'); return; }
-            Swal.fire({
-                icon: 'success',
-                title: 'Berhasil',
-                text: res.message
-            }).then(() => {
-                window.location.href = 'index.php?page=tampil-naskah';
-            });
+            const judulBaru = $.trim($formEdit.find('input[name="judul"]').val() || '');
+            if (judulBaru !== '') $('#editJudulNaskah').text(judulBaru);
+            const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            $('#editStatusNaskah').html('<i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>Perubahan tersimpan pukul ' + jam + '.');
+            Swal.fire({ icon: 'success', title: 'Berhasil', text: res.message, timer: 1800 });
         },
         error: function(xhr, status, error) {
             Swal.fire('Gagal', (xhr.responseJSON && xhr.responseJSON.message) || 'Gagal menghubungi server.', 'error');

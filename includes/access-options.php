@@ -101,7 +101,7 @@ if (!function_exists('kandagaAccessNarrative')) {
                 $physical = 'Naskah fisik hanya dapat diakses langsung di tempat penyimpanan.';
                 break;
             case 'pemilik_naskah':
-                $physical = 'Naskah disimpan oleh pemilik naskah. Silakan hubungi ' . $contactText . ' untuk informasi lebih lanjut.';
+                $physical = 'Naskah disimpan oleh pemilik naskah.';
                 break;
             case 'dengan_izin':
                 $physical = 'Akses naskah fisik memerlukan izin dari ' . $contactText . '.';

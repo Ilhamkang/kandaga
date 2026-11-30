@@ -1,3 +1,13 @@
+# v3.1.81 — Kompatibilitas MariaDB, Laporan Terpadu, dan privasi lokasi
+
+- Mengganti entri migrasi `026_location_privacy` dengan `027_location_privacy_compat` pada manifest; berkas 026 tidak diubah agar checksum lama tetap valid.
+- Migrasi baru memakai `REGEXP_SUBSTR` dua argumen dan `[.]`, kompatibel dengan MariaDB `>=10.11` dan MySQL `>=8.0`, serta mengisi ulang hanya `kota_kabupaten` yang masih kosong.
+- Menyesuaikan tampilan detail lokasi pribadi hanya pada wilayah administratif, menampilkan foto generik koleksi `pribadi`, dan tetap menyembunyikan foto lokasi `adat` tanpa izin.
+- Menyelaraskan narasi Disclaimer dan teks akses fisik `pemilik_naskah`; KANDAGA tidak menjadi penghubung pemilik naskah dan pengunjung katalog.
+- Mengubah editor admin agar tetap berada di halaman edit setelah simpan, dengan tautan detail pada jendela baru dan tautan kembali ke daftar naskah.
+- Menambah modul admin **Laporan Terpadu** dengan tab naskah/lokasi/penyedia, filter kombinasi, tampilan tabel/kartu, paginasi AJAX, dan cetak browser ke PDF maksimal 500 baris; akses admin saja dan read-only.
+- Menyembunyikan “Pencarian lanjutan” di mobile agar tombol **Kategori dan filter** menjadi satu-satunya kontrol filter.
+
 # v3.1.80 — Lisensi data, privasi, dan penyempurnaan antarmuka
 
 - Menambahkan halaman Kebijakan Lisensi Data dan menyatukan narasi distribusi pada Disclaimer: fakta/inventaris `CC BY 4.0`, teks asli KANDAGA `CC BY-NC-SA 4.0`, teks katalog cetak tetap © sumber, dan hak citra tetap pada penyedia.
