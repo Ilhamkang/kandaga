@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../includes/dreamsea-import.php';
+require_once __DIR__ . '/../includes/website-import.php';
 kandagaAuthorize(true);
 $action = $_GET['action'] ?? 'init';
 if (!is_string($action)) kandagaJson(false, 'Aksi tidak valid.', [], 400);
@@ -7,7 +7,7 @@ if (in_array($action, ['inspect', 'upload', 'review', 'delete_batch'], true)) ka
 try {
     if ($action === 'init') {
         $batches = dsReady() ? dsBatches() : [];
-        kandagaJson(true, 'Konfigurasi Importer Web.', ['ready' => dsReady(), 'fields' => dsFields(), 'masters' => kiMasters(), 'batches' => $batches, 'batch_delete_detachable' => kiImportDetachable()]);
+        kandagaJson(true, 'Konfigurasi Importer Website.', ['ready' => dsReady(), 'fields' => dsFields(), 'masters' => kiMasters(), 'batches' => $batches, 'batch_delete_detachable' => kiImportDetachable()]);
     }
     if (!dsReady()) throw new InvalidArgumentException('Jalankan migrations/005_catalog_import.sql, migrations/013_catalog_structure_stage1.sql, dan migrations/018_web_import_batch_separation.sql pada database Kandaga dahulu.');
     if (in_array($action, ['inspect', 'upload'], true)) {
@@ -35,7 +35,7 @@ try {
         foreach ($rows as $index => $row) {
             $draft = dsDraft($row);
             $key = dsKey($draft);
-            if (isset($seen[$key])) throw new InvalidArgumentException('Identitas DREAMSEA berulang pada baris ' . ($index + 2) . '. Gunakan msid/ds_id yang berbeda.');
+            if (isset($seen[$key])) throw new InvalidArgumentException('Identitas sumber berulang pada baris ' . ($index + 2) . '. Gunakan msid/ds_id yang berbeda.');
             $seen[$key] = true;
             $drafts[] = [$row, $draft, $key];
         }
@@ -104,7 +104,7 @@ try {
         $batch = filter_var($_POST['batch_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if (!$batch) throw new InvalidArgumentException('ID batch tidak valid.');
         $result = kiDeleteBatch($batch, KI_ENGINE_WEB);
-        $message = 'Batch Importer Web dihapus; ' . $result['rows'] . ' baris antrean dibersihkan.';
+        $message = 'Batch Importer Website dihapus; ' . $result['rows'] . ' baris antrean dibersihkan.';
         if ($result['detachable']) $message .= ' ' . $result['detached_audit'] . ' catatan audit dan ' . $result['detached_sources'] . ' tautan identitas tetap tersimpan.';
         kandagaJson(true, $message, $result);
     }

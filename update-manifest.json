@@ -522,10 +522,15 @@
         }
     ],
     "delete": [
+        "admin\/actions\/dreamsea-import.php",
         "admin\/assets\/css\/style-dashboard.css",
         "admin\/assets\/css\/style-kurasi-koleksi.css",
         "admin\/assets\/css\/style-tampil-lokasi.css",
         "admin\/assets\/css\/style-tampil-naskah.css",
+        "admin\/assets\/js\/dreamsea-importer.js",
+        "admin\/engines\/dreamsea-import.php",
+        "admin\/engines\/proses-import-dreamsea.php",
+        "admin\/includes\/dreamsea-import.php",
         "assets\/js\/dompdf\/AUTHORS.md",
         "assets\/js\/dompdf\/LICENSE.LGPL",
         "assets\/js\/dompdf\/README.md",
@@ -843,7 +848,8 @@
         "assets\/js\/dompdf\/vendor\/sabberworm\/php-css-parser\/src\/Value\/URL.php",
         "assets\/js\/dompdf\/vendor\/sabberworm\/php-css-parser\/src\/Value\/Value.php",
         "assets\/js\/dompdf\/vendor\/sabberworm\/php-css-parser\/src\/Value\/ValueList.php",
-        "assets\/js\/jquery-3.5.1.slim.min.js"
+        "assets\/js\/jquery-3.5.1.slim.min.js",
+        "import-examples\/dreamsea-normalized-template.csv"
     ],
     "release_notes": {
         "features": [

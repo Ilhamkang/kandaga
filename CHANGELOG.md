@@ -1,3 +1,10 @@
+# v3.1.79 — Importer Website dan pembersihan modul warisan
+
+- Mengganti berkas, endpoint, aset, selector, dan label modul importer web dari `dreamsea-*` menjadi `website-*` tanpa mengubah data katalog.
+- Menghapus `admin/engines/proses-import-dreamsea.php` yang tidak dipakai, men-hardcode penyedia, dan auto-create master.
+- Mempertahankan skema identifier `dreamsea-*` serta nama/URL penyedia sebagai nilai warisan dan provenansi agar deduplikasi serta atribusi tetap benar.
+- Menambahkan enam path lama ke daftar `delete` pada manifest pembaruan agar berkas hasil rename dan modul usang dibersihkan saat update.
+
 # v3.1.78 — Identitas arsip digital yang ringkas dan master penyedia
 
 - Merapikan panel identitas arsip digital pada viewer IIIF menjadi satu kartu ringkas dengan Permalink dari URL repositori kanonik dan fallback ke permalink manifest.

@@ -1,4 +1,4 @@
 {
-    "version": "3.1.78",
-    "description": "Viewer IIIF ringkas dengan disclaimer, master penyedia arsip digital, permalink repositori, dan pencarian katalog yang lebih rapi."
+    "version": "3.1.79",
+    "description": "Importer Website menggantikan nama modul pihak ketiga, importer lama dihapus, dan path rilis dibersihkan."
 }

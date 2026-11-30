@@ -6,10 +6,10 @@ if (!defined('KANDAGA_GOAH_PANEL')) {
     exit;
 }
 ?>
-<section id="dreamsea-importer" data-page-title="Importer Web" data-endpoint="<?= htmlspecialchars(BASE_URL, ENT_QUOTES) ?>/admin/actions/dreamsea-import.php" data-base="<?= htmlspecialchars(BASE_URL, ENT_QUOTES) ?>" data-csrf="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES) ?>">
-  <?php kandagaPageHeader('Importer Web', 'fa-cloud-arrow-down', 'Unggah CSV UTF-8 dari sumber web, periksa pratinjau, lalu moderasi setiap entri. Data katalog berubah setelah keputusan Buat baru atau Merge.'); ?>
+<section id="website-importer" data-page-title="Importer Website" data-endpoint="<?= htmlspecialchars(BASE_URL, ENT_QUOTES) ?>/admin/actions/website-import.php" data-base="<?= htmlspecialchars(BASE_URL, ENT_QUOTES) ?>" data-csrf="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES) ?>">
+  <?php kandagaPageHeader('Importer Website', 'fa-cloud-arrow-down', 'Unggah CSV UTF-8 dari sumber website, periksa pratinjau, lalu moderasi setiap entri. Data katalog berubah setelah keputusan Buat baru atau Merge.'); ?>
   <div class="card"><div class="card-body">
-    <nav class="ds-steps mb-3" aria-label="Tahapan impor web">
+    <nav class="ds-steps mb-3" aria-label="Tahapan impor website">
       <button class="ds-step is-active" type="button" data-step="upload" aria-current="step"><span>1</span><strong>Unggah CSV</strong><small>Berkas &amp; identitas</small></button>
       <button class="ds-step" type="button" data-step="preview" disabled><span>2</span><strong>Pratinjau</strong><small>Validasi awal</small></button>
       <button class="ds-step" type="button" data-step="moderation"><span>3</span><strong>Moderasi</strong><small>Duplikat &amp; master</small></button>
@@ -19,13 +19,13 @@ if (!defined('KANDAGA_GOAH_PANEL')) {
     <div id="ds-setup" class="alert alert-warning" hidden>Jalankan <code>migrations/005_catalog_import.sql</code>, <code>migrations/013_catalog_structure_stage1.sql</code>, dan <code>migrations/018_web_import_batch_separation.sql</code> pada database aplikasi, lalu muat ulang.</div>
     <div id="ds-work" hidden>
       <div data-step-panel="upload">
-        <h5 class="mb-3">1. Pilih CSV dari sumber web</h5>
+        <h5 class="mb-3">1. Pilih CSV dari sumber website</h5>
         <div class="row g-2">
           <div class="mb-3 col-md-7"><label class="form-label" for="ds-file">CSV (koma, UTF-8; maksimal 10 MB / 5.000 entri)</label><div id="ds-dropzone" class="ds-dropzone"><i class="fa-solid fa-cloud-arrow-up mb-2"></i><p class="mb-2">Tarik CSV ke sini atau pilih berkas</p><input id="ds-file" class="form-control" type="file" accept=".csv,text/csv" required><small id="ds-file-info" class="d-block mt-2 text-muted">Belum ada berkas dipilih.</small></div></div>
           <div class="mb-3 col-md-5"><label class="form-label" for="ds-label">Nama sumber/batch</label><input id="ds-label" class="form-control" maxlength="255" value="Web — Indramayu (Jawa Barat)"><small class="form-text text-muted">Gunakan nama sumber/kota/proyek agar batch mudah dikenali.</small></div>
         </div>
         <button id="ds-inspect" type="button" class="btn btn-outline-primary"><i class="fa-solid fa-magnifying-glass me-1"></i>Baca CSV</button>
-        <a class="btn btn-outline-secondary" href="<?= BASE_URL ?>/import-examples/dreamsea-normalized-template.csv" download><i class="fa-solid fa-download me-1"></i>Template CSV</a>
+        <a class="btn btn-outline-secondary" href="<?= BASE_URL ?>/import-examples/website-normalized-template.csv" download><i class="fa-solid fa-download me-1"></i>Template CSV</a>
         <a class="btn btn-outline-secondary" href="<?= BASE_URL ?>/docs/web-import-csv.md" target="_blank" rel="noopener"><i class="fa-solid fa-book me-1"></i>Panduan format CSV</a>
       </div>
       <div data-step-panel="preview" hidden>
@@ -49,8 +49,8 @@ if (!defined('KANDAGA_GOAH_PANEL')) {
     </div>
   </div></div>
   <div class="modal fade" id="ds-modal" tabindex="-1" aria-labelledby="ds-modal-title" aria-hidden="true"><div class="modal-dialog modal-xl"><div class="modal-content">
-    <div class="modal-header"><h5 class="modal-title" id="ds-modal-title">Moderasi entri web</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+    <div class="modal-header"><h5 class="modal-title" id="ds-modal-title">Moderasi entri website</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
     <div class="modal-body" id="ds-review"></div>
     <div class="modal-footer"><span id="ds-review-message" class="me-auto" role="status" aria-live="polite"></span><button type="button" id="ds-save" class="btn btn-primary"><i class="fa-solid fa-check me-1"></i>Simpan keputusan</button></div>
   </div></div></div>
-</section><script src="<?= BASE_URL ?>/admin/assets/js/dreamsea-importer.js?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>"></script>
+</section><script src="<?= BASE_URL ?>/admin/assets/js/website-importer.js?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>&mtime=<?= filemtime(__DIR__.'/../assets/js/website-importer.js') ?>"></script>

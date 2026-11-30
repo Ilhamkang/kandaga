@@ -1,6 +1,6 @@
-# Importer Web: format CSV
+# Importer Website: format CSV
 
-Panduan ini mulai dari **unggah CSV** di Goah → Metadata Importer → **Importer Web**. Formatnya dipakai untuk CSV dari sumber web mana pun, bukan hanya satu proyek. Yang dijelaskan di sini adalah data CSV yang sudah jadi dan alur di aplikasi. Antrean Importer Web terpisah dari Importer Katalog Cetak.
+Panduan ini mulai dari **unggah CSV** di Goah → Metadata Importer → **Importer Website**. Formatnya dipakai untuk CSV dari sumber website mana pun, bukan hanya satu proyek. Yang dijelaskan di sini adalah data CSV yang sudah jadi dan alur di aplikasi. Antrean Importer Website terpisah dari Importer Katalog Cetak.
 
 ## Alur di aplikasi
 
@@ -9,18 +9,18 @@ Panduan ini mulai dari **unggah CSV** di Goah → Metadata Importer → **Import
 3. Klik **Simpan ke antrean**. Pada tahap ini belum ada data katalog yang berubah.
 4. Buka langkah **Moderasi** dan periksa setiap entri: lokasi penyimpanan sekarang, padanan bahasa/aksara/alas tulis, kandidat duplikat, struktur, identitas, serta **riwayat lokasi historis**.
 5. Pilih **Buat entri baru**, **Merge**, **Tunda**, atau **Lewati**. Centang konfirmasi wajib yang muncul; keputusan tanpa konfirmasi ditolak.
-6. Setiap keputusan tercatat di `katalog_import_audit` dan `user_logs`. Batch `web` tidak muncul pada daftar batch `catalog`, dan sebaliknya.
+6. Setiap keputusan tercatat di `katalog_import_audit` dan `user_logs`. Batch website memakai nilai internal `web` dan tidak muncul pada daftar batch `catalog`, dan sebaliknya.
 7. Batch dapat dihapus setelah konfirmasi. Entri katalog yang sudah dibuat tidak ikut terhapus; tautan identitas (`katalog_import_sources`) dan catatan audit (`katalog_import_audit`) tetap tersimpan bila `migrations/019_import_detachable_audit.sql` sudah dijalankan. Tanpa migrasi itu, batch yang sudah diputuskan tetap ditolak untuk dihapus. Baris **Tunda** yang belum diterapkan ikut hilang bersama CSV.
 
 ## Kolom CSV
 
-Wajib: identitas sumber (`msid`, `ds_id`, atau pasangan `Identifier_Scheme`/`Identifier_Value`), `Judul`, dan `Lokasi_Target`. Kolom lain opsional, tetapi sebaiknya lengkap. Nama kolom berikut juga dipakai oleh Katalog Cetak; Importer Web menambah kolom identitas web dan struktur.
+Wajib: identitas sumber (`msid`, `ds_id`, atau pasangan `Identifier_Scheme`/`Identifier_Value`), `Judul`, dan `Lokasi_Target`. Kolom lain opsional, tetapi sebaiknya lengkap. Nama kolom berikut juga dipakai oleh Katalog Cetak; Importer Website menambah kolom identitas sumber dan struktur.
 
 | Kolom | Tujuan |
 |---|---|
-| `msid`, `ds_id` | Identitas DREAMSEA. `msid` numerik dan `ds_id` berbentuk `DS 0000 00000` memakai skema `dreamsea-msid` / `dreamsea-ds`; `ds_id` lain memakai `web-source`. |
-| `Identifier_Scheme`, `Identifier_Value`, `Identifier_Source` | Identitas utama untuk sumber non-DREAMSEA, mis. `lektur-kode` + `LKK_CRB2017_BNP001`. Skema + nilai dipakai untuk deduplikasi; jangan memakai skema `dreamsea-*` untuk sumber lain. |
-| `record_type`, `parent_msid`, `unit_label`, `unit_order`, `structure_notes` | `katalog_structure`. Untuk sumber non-DREAMSEA, `parent_msid` boleh kosong; induk Kandaga dapat dipilih saat moderasi. |
+| `msid`, `ds_id` | Identitas numerik/kode sumber. `msid` numerik dan `ds_id` berbentuk `DS 0000 00000` memakai skema warisan `dreamsea-msid` / `dreamsea-ds` agar data lama tetap cocok; `ds_id` lain memakai `web-source`. |
+| `Identifier_Scheme`, `Identifier_Value`, `Identifier_Source` | Identitas utama untuk sumber lain, mis. `lektur-kode` + `LKK_CRB2017_BNP001`. Skema + nilai dipakai untuk deduplikasi. Skema `dreamsea-*` adalah nilai warisan di `katalog_identifiers`, bukan nama modul; jangan dipakai untuk sumber baru. |
+| `record_type`, `parent_msid`, `unit_label`, `unit_order`, `structure_notes` | `katalog_structure`. Untuk sumber tanpa `msid`, `parent_msid` boleh kosong; induk Kandaga dapat dipilih saat moderasi. |
 | `Judul`, `Kode_Inventaris`, `Lokasi_Target`, `Kata_Kunci`, `Penyedia_Akses` | `katalog`. Judul asli tidak diterjemahkan. |
 | `Bahasa_List`, `Aksara_List`, `Alas_Tulis_List` | pivot `naskah_bahasa`, `naskah_aksara`, `naskah_alas_tulis`. Master harus sudah ada. |
 | `Deskripsi_Fisik`, `Deskripsi_Isi`, `Riwayat_Naskah` | `katalog`. Kodikologi/kondisi masuk deskripsi fisik; makna teks masuk deskripsi isi; provenansi masuk riwayat naskah. |
@@ -37,13 +37,13 @@ Aturan penting:
 - `Deskripsi_Isi` dan `Riwayat_Naskah` memakai bahasa Indonesia deskriptif; judul asli tetap dipertahankan.
 - `Location_Certainty`: `pasti`, `kemungkinan`, `dugaan`, atau `belum_diketahui`.
 - Kolom teks `katalog` masih `latin1`. Engine melakukan preflight charset dan menolak karakter yang tidak didukung, bukan menggantinya diam-diam.
-- Riwayat lokasi kini **selalu tersedia sebagai field** di panel moderasi Importer Web maupun Katalog Cetak. Perubahan pada keputusan **Tunda/Lewati** disimpan ke draf antrean dan audit; hanya **Buat entri baru/Merge** yang menulisnya ke `katalog_location_history`. Saat **Merge**, riwayat lama tidak ditimpa.
+- Riwayat lokasi kini **selalu tersedia sebagai field** di panel moderasi Importer Website maupun Katalog Cetak. Perubahan pada keputusan **Tunda/Lewati** disimpan ke draf antrean dan audit; hanya **Buat entri baru/Merge** yang menulisnya ke `katalog_location_history`. Saat **Merge**, riwayat lama tidak ditimpa.
 - `url_gambar_eksternal` hanya disimpan dan ditampilkan. Pratinjau di moderasi memakai `referrerpolicy="no-referrer"` dengan tautan langsung sebagai fallback bila host memblokir gambar.
 - Teks asli sumber tetap tersimpan di `raw_json` antrean untuk perbandingan saat moderasi.
 
 ## Contoh CSV ringkas
 
-Berikut contoh dengan kolom inti. Kolom lain boleh ditambahkan sesuai tabel di atas; berkas lengkap ada di `import-examples/dreamsea-normalized-template.csv` (nama berkas warisan, formatnya berlaku untuk semua sumber web).
+Berikut contoh dengan kolom inti. Kolom lain boleh ditambahkan sesuai tabel di atas; berkas lengkap ada di `import-examples/website-normalized-template.csv` (formatnya berlaku untuk semua sumber website).
 
 ```csv
 msid,ds_id,Identifier_Scheme,Identifier_Value,Judul,Kode_Inventaris,Lokasi_Target,Bahasa_List,Aksara_List,Alas_Tulis_List,Deskripsi_Fisik,Deskripsi_Isi,Riwayat_Naskah,Penyedia_Akses,URL_Web,url_gambar_eksternal,Location_Kind,Location_Place,Location_District,Location_Province,Location_Country,Location_Certainty
@@ -51,4 +51,4 @@ msid,ds_id,Identifier_Scheme,Identifier_Value,Judul,Kode_Inventaris,Lokasi_Targe
 ,,lektur-kode,LKK_CRB2017_BNP001,Kitab Tauhid,LKK_CRB2017_BNP001,Perorangan,Arab,Arab,Kertas,147 halaman; kertas Eropa,Naskah ini menjelaskan ilmu kalam.,Disimpan di Buntet Pesantren Cirebon.,Lektur Kemenag,https://lektur.kemenag.go.id/manuskrip/web/koleksi-detail/lkk-crb2017-bnp001.html,https://lektur.kemenag.go.id/manuskrip/swi-upload/700px/LKK_CRB2017_BNP01_001.jpg,asal,Buntet Pesantren,Astanajapura,Cirebon,Indonesia,pasti
 ```
 
-Baris pertama memakai `msid`/`ds_id`; baris kedua memakai `Identifier_Scheme`/`Identifier_Value`. Keduanya menghasilkan `source_key` unik untuk deduplikasi.
+Baris pertama memakai `msid`/`ds_id`; baris kedua memakai `Identifier_Scheme`/`Identifier_Value`. Keduanya menghasilkan `source_key` unik untuk deduplikasi. Nilai `DREAMSEA` pada baris contoh adalah nama penyedia sumber, bukan nama modul importer.

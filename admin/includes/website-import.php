@@ -1,5 +1,5 @@
 <?php
-// DREAMSEA ingestion: strict staging, explicit moderation, and normalized manuscript fields.
+// Importer Website: strict staging, explicit moderation, and normalized manuscript fields.
 require_once __DIR__ . '/catalog-import.php';
 require_once __DIR__ . '/upload.php';
 
@@ -41,8 +41,8 @@ function dsSplit($value) {
 function dsCode($value) {
     return strtoupper(preg_replace('/[^0-9A-Za-z]+/', '', (string)$value));
 }
-// DREAMSEA "City (Province)" often arrives as "Indramayu (Jawa Barat)".
-// Keep that legacy shape readable, but write kabupaten/kota and provinsi to separate columns.
+// Sumber web lama sering mengirim "Kota (Provinsi)", mis. "Indramayu (Jawa Barat)".
+// Pertahankan bentuk warisan itu agar terbaca, tetapi tulis kabupaten/kota dan provinsi ke kolom terpisah.
 function dsCityProvince($value) {
     $value = trim((string)$value);
     if ($value === '') return ['district' => '', 'province' => '', 'combined' => false];
@@ -103,6 +103,8 @@ function dsIdentity($raw) {
     }
     if (preg_match('/^\d{1,6}$/', $msid)) $msid = 'MS' . str_pad($msid, 6, '0', STR_PAD_LEFT);
     $dsScheme = '';
+    // Skema dreamsea-* adalah nilai warisan di katalog_identifiers, bukan nama modul.
+    // Dipertahankan agar deduplikasi dan pencarian induk pada data lama tidak putus.
     if ($ds !== '' && preg_match('/^DS\s*\d{4}\s*\d{5}$/i', $ds)) $dsScheme = 'dreamsea-ds';
     elseif ($ds !== '') {
         if (mb_strlen($ds) > 255) throw new InvalidArgumentException('ds_id maksimal 255 karakter.');
@@ -231,11 +233,14 @@ function dsCandidates($draft) {
     if ($linked) $add($linked['katalog_id'], $linked['judul'], '', 'Sumber sudah ditautkan', 100);
     $codes = kiCodes($draft['fields']['kode_inventaris']);
     $title = kiCode($draft['fields']['judul']);
+    $legacyTitle = kiLegacyTitleKey($draft['fields']['judul']);
     $rows = kiQuery('SELECT k.id, k.judul, k.kode_inventaris FROM katalog k')->get_result();
     while ($row = $rows->fetch_assoc()) {
         if ($codes && array_intersect($codes, kiCodes($row['kode_inventaris']))) $add($row['id'], $row['judul'], $row['kode_inventaris'], 'Kode inventaris sama/varian', 80);
         $other = kiCode($row['judul']);
+        $legacyOther = kiLegacyTitleKey($row['judul']);
         if ($title !== '' && $title === $other && mb_strlen($title) >= 8) $add($row['id'], $row['judul'], $row['kode_inventaris'], 'Judul sama', 60);
+        elseif ($legacyTitle !== '' && $legacyTitle === $legacyOther && mb_strlen($legacyTitle) >= 8) $add($row['id'], $row['judul'], $row['kode_inventaris'], 'Judul sama (ejaan lama Belanda)', 60);
     }
     $out = [];
     foreach ($found as $item) {
@@ -374,20 +379,42 @@ function dsApprove($input) {
             foreach ($ids as $value) kiQuery("INSERT INTO $table(id_naskah,$column) VALUES(?,?)", [$target, $value]);
         }
         foreach ($bibliografi as $value) if (!kiQuery('SELECT id FROM naskah_bibliografi WHERE id_naskah=? AND id_bibliografi=?', [$target, $value])->get_result()->fetch_assoc()) kiQuery('INSERT INTO naskah_bibliografi(id_naskah,id_bibliografi) VALUES(?,?)', [$target, $value]);
-        $structure = $row['draft']['structure'];
+        $structureInput = $input['structure'] ?? null;
+        $structure = is_array($structureInput) ? $structureInput : ($row['draft']['structure'] ?? []);
+        if ($action === 'merged' && ($choices['structure'] ?? 'use') === 'keep' && !empty($old['structure'])) $structure = $old['structure'];
+        $recordType = trim((string)($structure['record_type'] ?? 'induk')) ?: 'induk';
+        if (!in_array($recordType, ['induk', 'unit'], true)) throw new InvalidArgumentException('Record_Type tidak dikenal.');
         $parent = null;
-        $parentMsid = trim((string)$structure['parent_msid']);
-        if ($parentMsid !== '') {
-            if (preg_match('/^\d{1,6}$/', $parentMsid)) $parentMsid = 'MS' . str_pad($parentMsid, 6, '0', STR_PAD_LEFT);
-            $parent = kiQuery('SELECT i.id_naskah FROM katalog_identifiers i WHERE i.scheme=? AND i.identifier_value=? LIMIT 1', ['dreamsea-msid', $parentMsid])->get_result()->fetch_assoc();
-            $parent = $parent ? (int)$parent['id_naskah'] : null;
+        $parentValue = trim((string)($structure['parent_msid'] ?? ($structure['parent_id'] ?? '')));
+        if ($parentValue !== '' && $parentValue !== '0') {
+            if (ctype_digit($parentValue)) {
+                $parent = (int)$parentValue;
+                if (!kiQuery('SELECT id FROM katalog WHERE id=?', [$parent])->get_result()->fetch_assoc()) throw new InvalidArgumentException('Entri induk tidak ditemukan pada Kandaga.');
+            } else {
+                $parentMsid = preg_match('/^\d{1,6}$/', $parentValue) ? 'MS' . str_pad($parentValue, 6, '0', STR_PAD_LEFT) : $parentValue;
+                $found = kiQuery('SELECT i.id_naskah FROM katalog_identifiers i WHERE i.scheme=? AND i.identifier_value=? LIMIT 1', ['dreamsea-msid', $parentMsid])->get_result()->fetch_assoc();
+                $parent = $found ? (int)$found['id_naskah'] : null;
+                if (!$parent) throw new InvalidArgumentException('Entri induk tidak ditemukan pada Kandaga.');
+            }
+        }
+        if ($recordType === 'unit' && !$parent) throw new InvalidArgumentException('Unit naskah memerlukan entri induk.');
+        $unitLabel = mb_substr(trim((string)($structure['unit_label'] ?? '')), 0, 100);
+        $unitOrder = filter_var($structure['unit_order'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
+        $notes = mb_substr(trim((string)($structure['notes'] ?? $structure['structure_notes'] ?? '')), 0, 50000);
+        $identifiers = [];
+        foreach ((array)($input['identifiers'] ?? ($row['draft']['identifiers'] ?? [])) as $item) {
+            if (!is_array($item)) continue;
+            $scheme = trim((string)($item['scheme'] ?? ''));
+            $value = trim((string)($item['value'] ?? $item['identifier_value'] ?? ''));
+            if ($scheme === '' || $value === '') continue;
+            $identifiers[] = ['scheme' => mb_substr($scheme, 0, 64), 'value' => mb_substr($value, 0, 255), 'source' => mb_substr(trim((string)($item['source'] ?? $item['source_label'] ?? '')) ?: $row['source_label'], 0, 255), 'primary' => !empty($item['primary'] ?? $item['is_primary'])];
         }
         if ($action === 'created' || !kiQuery('SELECT id_naskah FROM katalog_structure WHERE id_naskah=?', [$target])->get_result()->fetch_assoc()) {
-            kiQuery('INSERT INTO katalog_structure(id_naskah,parent_id,record_type,unit_label,unit_order,notes) VALUES(?,?,?,?,?,?)', [$target, $parent, $structure['record_type'], $structure['unit_label'], $structure['unit_order'], $structure['notes']]);
+            kiQuery('INSERT INTO katalog_structure(id_naskah,parent_id,record_type,unit_label,unit_order,notes) VALUES(?,?,?,?,?,?)', [$target, $parent, $recordType, $unitLabel, $unitOrder, $notes]);
         } else {
-            kiQuery('UPDATE katalog_structure SET parent_id=?,record_type=?,unit_label=?,unit_order=?,notes=? WHERE id_naskah=?', [$parent, $structure['record_type'], $structure['unit_label'], $structure['unit_order'], $structure['notes'], $target]);
+            kiQuery('UPDATE katalog_structure SET parent_id=?,record_type=?,unit_label=?,unit_order=?,notes=? WHERE id_naskah=?', [$parent, $recordType, $unitLabel, $unitOrder, $notes, $target]);
         }
-        foreach ($row['draft']['identifiers'] as $item) kiQuery('INSERT IGNORE INTO katalog_identifiers(id_naskah,scheme,identifier_value,source_label,is_primary) VALUES(?,?,?,?,?)', [$target, $item['scheme'], $item['value'], $item['source'], $item['primary'] ? 1 : 0]);
+        foreach ($identifiers as $item) kiQuery('INSERT IGNORE INTO katalog_identifiers(id_naskah,scheme,identifier_value,source_label,is_primary) VALUES(?,?,?,?,?)', [$target, $item['scheme'], $item['value'], $item['source'], $item['primary'] ? 1 : 0]);
         // Riwayat lokasi dari sumber ditulis saat entri baru dibuat. Pada merge,
         // hanya ditambahkan bila entri tujuan belum punya riwayat lokasi sama sekali.
         $writeHistory = $action === 'created' || !kiQuery('SELECT id_naskah FROM katalog_location_history WHERE id_naskah=?', [$target])->get_result()->fetch_assoc();

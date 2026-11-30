@@ -84,6 +84,23 @@ function kiNorm($value) {
     return mb_strtolower(preg_replace('/\s+/u',' ',trim((string)$value)), 'UTF-8');
 }
 function kiCode($value) { return preg_replace('/[^\p{L}\p{N}]/u','',kiNorm($value)); }
+// Kunci pembanding untuk ejaan Belanda lama. Dipakai hanya oleh pencari kandidat,
+// bukan untuk menulis Judul/Kode_Inventaris atau mengubah draf CSV.
+function kiLegacyTitleKey($value) {
+    $s=kiNorm($value);
+    if($s==='')return '';
+    // Digraf yang lazim pada katalog lama; diterapkan pada kedua belah pihak agar
+    // "Tjiamis" dan "Ciamis" mendapat kunci yang sama.
+    $s=strtr($s,['oe'=>'u','tj'=>'c','dj'=>'j','nj'=>'ny','sj'=>'sy']);
+    // Bentuk yang tidak terselesaikan oleh aturan per pasangan huruf.
+    $aliases=[
+        'cheribon'=>'cirebon','ceribon'=>'cirebon','soendanesche'=>'sunda','sundanesche'=>'sunda',
+        'soendanese'=>'sunda','sundanese'=>'sunda','maleische'=>'melayu',
+        'maleis'=>'melayu','javaansche'=>'jawa','javaans'=>'jawa'
+    ];
+    $s=preg_replace_callback('/\b\p{L}+\b/u',static fn($m)=>$aliases[$m[0]]??$m[0],$s);
+    return kiCode($s);
+}
 function kiTermAliases() {
     return [
         'javanese' => 'Jawa', 'sundanese' => 'Sunda', 'sanskrit' => 'Sansakerta',
@@ -280,16 +297,22 @@ function kiCandidates($draft,$location=0,$historical=false) {
             $r['score']=100;$r['reason']='Identitas '.$scheme.' sama';$out[]=$r;
         }
     }
-    $codes=kiCodes($draft['source']['Kode_Inventaris'],$historical); $title=kiCode($draft['fields']['judul']);
+    $codes=kiCodes($draft['source']['Kode_Inventaris'],$historical);
+    $title=kiCode($draft['fields']['judul']); $legacyTitle=kiLegacyTitleKey($draft['fields']['judul']);
     $rows=kiQuery('SELECT k.id,k.judul,k.kode_inventaris,k.id_lokasi,l.nama_tempat FROM katalog k LEFT JOIN tb_lokasi l ON l.id_lokasi=k.id_lokasi')->get_result();
     while($r=$rows->fetch_assoc()) {
         $reason=[];$score=0;
         if($codes && array_intersect($codes,kiCodes($r['kode_inventaris'],$historical))) {$score=80;$reason[]='Kode sama/varian yang diizinkan';}
-        $other=kiCode($r['judul']);
+        $other=kiCode($r['judul']); $legacyOther=kiLegacyTitleKey($r['judul']);
         if($title!=='' && $title===$other) {$score=max($score,60);$reason[]='Judul sama';}
+        elseif($legacyTitle!=='' && $legacyTitle===$legacyOther) {$score=max($score,60);$reason[]='Judul sama (ejaan lama Belanda)';}
         elseif(mb_strlen($title)>=6 && mb_strlen($other)>=6) {
             similar_text($title,$other,$sim);
             if($sim>=80) {$score=max($score,40);$reason[]='Judul mirip';}
+            elseif(mb_strlen($legacyTitle)>=6 && mb_strlen($legacyOther)>=6) {
+                similar_text($legacyTitle,$legacyOther,$legacySim);
+                if($legacySim>=80) {$score=max($score,40);$reason[]='Judul mirip (ejaan lama Belanda)';}
+            }
         }
         if(!$score)continue;
         $label=implode('; ',$reason);$key=$r['id'].'|'.$label;
