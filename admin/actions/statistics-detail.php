@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/request.php';
 kandagaAuthorize(true);
 require_once __DIR__ . '/../../includes/catalog-analytics.php';
+require_once __DIR__ . '/../../includes/catalog-facets.php';
 
 header('Cache-Control: private, max-age=60');
 
@@ -14,7 +15,7 @@ if (!in_array($type, $allowed, true)) {
 }
 $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 10;
 $limit = max(5, min(50, $limit));
-$cacheKey = 'admin-statistics-detail-v2-' . $type . '-' . $limit;
+$cacheKey = 'admin-statistics-detail-v3-' . $type . '-' . $limit;
 $cached = kandagaAnalyticsCacheRead($cacheKey, 60);
 if ($cached !== null) {
     kandagaJson(true, 'Rincian statistik tersedia.', $cached + ['cached' => true]);
@@ -23,6 +24,7 @@ if ($cached !== null) {
 $columns = [];
 $rows = [];
 $sql = null;
+$facetPayload = null;
 $limitSql = (string)$limit;
 
 try {
@@ -42,25 +44,9 @@ try {
                     GROUP BY l.id_lokasi,l.nama_tempat ORDER BY jumlah DESC,nama LIMIT {$limitSql}";
             break;
         case 'bahasa':
-            $columns = ['nama' => 'Bahasa', 'jumlah' => 'Jumlah naskah'];
-            $sql = "SELECT COALESCE(m.nama_bahasa,'Tidak diketahui') AS nama, COUNT(DISTINCT j.id_naskah) AS jumlah
-                    FROM tb_bahasa m JOIN naskah_bahasa j ON m.id_bahasa=j.id_bahasa
-                    JOIN katalog k ON k.id=j.id_naskah
-                    GROUP BY m.id_bahasa,m.nama_bahasa ORDER BY jumlah DESC,nama LIMIT {$limitSql}";
-            break;
         case 'aksara':
-            $columns = ['nama' => 'Aksara', 'jumlah' => 'Jumlah naskah'];
-            $sql = "SELECT COALESCE(m.nama_aksara,'Tidak diketahui') AS nama, COUNT(DISTINCT j.id_naskah) AS jumlah
-                    FROM tb_aksara m JOIN naskah_aksara j ON m.id_aksara=j.id_aksara
-                    JOIN katalog k ON k.id=j.id_naskah
-                    GROUP BY m.id_aksara,m.nama_aksara ORDER BY jumlah DESC,nama LIMIT {$limitSql}";
-            break;
         case 'alas_tulis':
-            $columns = ['nama' => 'Alas tulis', 'jumlah' => 'Jumlah naskah'];
-            $sql = "SELECT COALESCE(m.nama_alas_tulis,'Tidak diketahui') AS nama, COUNT(DISTINCT j.id_naskah) AS jumlah
-                    FROM tb_alas_tulis m JOIN naskah_alas_tulis j ON m.id_alas_tulis=j.id_alas_tulis
-                    JOIN katalog k ON k.id=j.id_naskah
-                    GROUP BY m.id_alas_tulis,m.nama_alas_tulis ORDER BY jumlah DESC,nama LIMIT {$limitSql}";
+            $facetPayload = kandagaStatistikFacetDetail($conn, $type, kandagaStatistikTotalNaskah($conn));
             break;
         case 'popular_pages':
             $columns = ['title' => 'Halaman', 'path' => 'URL', 'views' => 'Tampilan'];
@@ -86,6 +72,7 @@ try {
         if ($result) $rows = $result->fetch_all(MYSQLI_ASSOC);
     }
     $payload = ['type' => $type, 'columns' => $columns, 'rows' => $rows, 'cached' => false];
+    if ($facetPayload !== null) $payload['facet'] = $facetPayload;
     kandagaAnalyticsCacheWrite($cacheKey, $payload);
     kandagaJson(true, 'Rincian statistik tersedia.', $payload);
 } catch (Throwable $error) {

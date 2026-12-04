@@ -69,3 +69,63 @@
     .statistics-dashboard .catalog-grid,
     .statistics-dashboard .stats-link-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Metadata facet detail modal (shared analytics with the public statistics page). */
+#statisticsDetailModal .admin-facet-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; margin-bottom: .85rem; }
+#statisticsDetailModal .admin-facet-stat { border: 1px solid var(--kandaga-border); background: var(--kandaga-card); border-radius: 12px; padding: .7rem .8rem; }
+#statisticsDetailModal .admin-facet-stat span { display: block; color: var(--kandaga-muted); font-size: .68rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+#statisticsDetailModal .admin-facet-stat strong { display: block; margin-top: .2rem; color: var(--kandaga-heading); font-size: 1.3rem; line-height: 1.2; }
+#statisticsDetailModal .admin-facet-stat small { color: var(--kandaga-muted); font-size: .7rem; }
+#statisticsDetailModal .admin-facet-note { color: var(--kandaga-muted); font-size: .78rem; line-height: 1.5; }
+#statisticsDetailModal .admin-facet-tabs { margin: .35rem 0 .9rem; }
+#statisticsDetailModal .admin-facet-tabs .nav-link { border: 0; color: var(--kandaga-muted); font-size: .8rem; font-weight: 700; padding: .45rem .8rem; }
+#statisticsDetailModal .admin-facet-tabs .nav-link.active { background: var(--kandaga-primary-soft, #ccfbf1); color: var(--kandaga-primary-strong, #115e59); border-radius: 8px; }
+#statisticsDetailModal .admin-facet-chart { position: relative; height: 280px; border: 1px solid var(--kandaga-border); border-radius: 12px; padding: .65rem; background: var(--kandaga-card); }
+#statisticsDetailModal .admin-facet-chart h6 { color: var(--kandaga-muted); font-size: .7rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; margin: 0 0 .4rem; }
+#statisticsDetailModal .admin-facet-table { max-height: 340px; overflow: auto; border: 1px solid var(--kandaga-border); border-radius: 12px; }
+#statisticsDetailModal .admin-facet-table table { margin: 0; }
+#statisticsDetailModal .admin-facet-table thead th { position: sticky; top: 0; z-index: 2; background: var(--kandaga-card); color: var(--kandaga-muted); font-size: .68rem; letter-spacing: .03em; text-transform: uppercase; }
+#statisticsDetailModal .admin-facet-count { display: inline-block; min-width: 3.2rem; text-align: right; font-weight: 800; color: var(--kandaga-primary-strong, #115e59); }
+#statisticsDetailModal .admin-facet-panel[hidden] { display: none !important; }
+@media (max-width: 700px) {
+    #statisticsDetailModal .admin-facet-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #statisticsDetailModal .admin-facet-chart { height: 240px; }
+}
+
+/* Bibliography relation panel. */
+.statistics-dashboard .admin-bib-top { display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; }
+.statistics-dashboard .admin-bib-total { font-size: 1.7rem; font-weight: 800; line-height: 1.1; color: var(--stats-ink); }
+.statistics-dashboard .admin-bib-total small { display: block; margin-top: .25rem; font-size: .72rem; font-weight: 600; color: var(--stats-muted); }
+.statistics-dashboard .admin-bib-progress { display: flex; overflow: hidden; height: 12px; margin: .85rem 0 .7rem; background: #e2e8f0; border-radius: 999px; }
+.statistics-dashboard .admin-bib-seg { display: block; height: 100%; }
+.statistics-dashboard .admin-bib-only-catalog { background: #0f766e; }
+.statistics-dashboard .admin-bib-both { background: #14b8a6; }
+.statistics-dashboard .admin-bib-only-research { background: #5eead4; }
+.statistics-dashboard .admin-bib-none { background: #cbd5e1; }
+.statistics-dashboard .admin-bib-legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem .75rem; font-size: .78rem; }
+.statistics-dashboard .admin-bib-legend-btn { display: inline-flex; align-items: center; gap: .35rem; color: var(--stats-muted); background: none; border: 0; padding: 0; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.statistics-dashboard .admin-bib-legend-btn:hover { color: var(--stats-blue); }
+.statistics-dashboard .admin-bib-legend strong { color: var(--stats-ink); margin-left: .1rem; }
+.statistics-dashboard .admin-bib-dot { width: .6rem; height: .6rem; border-radius: 50%; display: inline-block; flex: 0 0 .6rem; }
+@media (max-width: 700px) { .statistics-dashboard .admin-bib-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Bibliography relation modal. */
+#adminBibRelationModal .bib-filter-result { border: 1px solid #dbe5ef; border-radius: 14px; background: #f8fafc; padding: .9rem 1rem; margin-bottom: .9rem; }
+#adminBibRelationModal .bib-filter-result-count { font-size: 1.9rem; line-height: 1; font-weight: 800; color: var(--stats-ink); }
+#adminBibRelationModal .bib-filter-result-label { display: block; margin-top: .25rem; font-size: .8rem; font-weight: 700; color: #475569; }
+#adminBibRelationModal .bib-filter-result-note { margin: .45rem 0 0; color: var(--stats-muted); font-size: .76rem; line-height: 1.45; }
+#adminBibRelationModal .bib-filter-presets { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .9rem; }
+#adminBibRelationModal .bib-filter-chip { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; font-size: .74rem; font-weight: 700; padding: .35rem .65rem; line-height: 1.2; }
+#adminBibRelationModal .bib-filter-chip strong { color: var(--kandaga-primary-strong, #115e59); margin-left: .2rem; }
+#adminBibRelationModal .bib-filter-chip:hover, #adminBibRelationModal .bib-filter-chip:focus { background: var(--kandaga-primary-soft, #ccfbf1); border-color: var(--kandaga-primary, #0f766e); color: var(--kandaga-primary-strong, #115e59); }
+#adminBibRelationModal .bib-filter-chip.is-active { background: var(--kandaga-primary, #0f766e); border-color: var(--kandaga-primary, #0f766e); color: #fff; }
+#adminBibRelationModal .bib-filter-chip.is-active strong { color: #fff; }
+#adminBibRelationModal .bib-filter-facets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-bottom: .9rem; }
+#adminBibRelationModal .bib-facet { border: 1px solid #e2e8f0; border-radius: 12px; padding: .8rem; }
+#adminBibRelationModal .bib-facet-title { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #475569; margin-bottom: .5rem; }
+#adminBibRelationModal .bib-facet .btn { font-size: .73rem; font-weight: 700; }
+#adminBibRelationModal .bib-relation-matrix { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+#adminBibRelationModal .bib-relation-matrix th { font-size: .66rem; text-transform: uppercase; color: #64748b; background: #f8fafc; }
+#adminBibRelationModal .bib-relation-matrix td, #adminBibRelationModal .bib-relation-matrix th { padding: .5rem .7rem; }
+#adminBibRelationModal .bib-relation-matrix td:last-child, #adminBibRelationModal .bib-relation-matrix th:last-child { text-align: right; }
+@media (max-width: 575.98px) { #adminBibRelationModal .bib-filter-facets { grid-template-columns: 1fr; } }

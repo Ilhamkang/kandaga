@@ -11,7 +11,9 @@ function kandagaContributionYears($conn) {
 }
 function kandagaContributionData($conn, $year) {
     $from = "$year-01-01 00:00:00"; $until = ($year + 1) . '-01-01 00:00:00';
-    $sql = "SELECT DATE(ul.waktu) AS day, ul.username, COALESCE(NULLIF(u.nama, ''), ul.username) AS name, ul.kategori_aksi AS kind, COUNT(*) AS total FROM user_logs ul LEFT JOIN users u ON u.username = ul.username WHERE " . kandagaCatalogLogCondition() . " AND ul.waktu >= ? AND ul.waktu < ? GROUP BY DATE(ul.waktu), ul.username, u.nama, ul.kategori_aksi ORDER BY day, ul.username";
+    // users.username and user_logs.username can use different collations.
+    // Pin the comparison so the join does not raise "illegal mix of collations".
+    $sql = "SELECT DATE(ul.waktu) AS day, ul.username, COALESCE(NULLIF(u.nama, ''), ul.username) AS name, ul.kategori_aksi AS kind, COUNT(*) AS total FROM user_logs ul LEFT JOIN users u ON u.username = ul.username COLLATE utf8mb4_unicode_ci WHERE " . kandagaCatalogLogCondition() . " AND ul.waktu >= ? AND ul.waktu < ? GROUP BY DATE(ul.waktu), ul.username, u.nama, ul.kategori_aksi ORDER BY day, ul.username";
     $stmt = $conn->prepare($sql); $stmt->bind_param('ss', $from, $until); $stmt->execute();
     $result = $stmt->get_result(); $days = []; $contributors = []; $total = 0;
     while ($row = $result->fetch_assoc()) {

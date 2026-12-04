@@ -7,8 +7,8 @@ if (!isset($conn)) {
 }
 
 $query = "SELECT u.id, u.username, u.nama, u.status_akun, u.role,
-         (SELECT aksi FROM user_logs WHERE username = u.username ORDER BY id_log DESC LIMIT 1) as last_aksi,
-         (SELECT waktu FROM user_logs WHERE username = u.username ORDER BY id_log DESC LIMIT 1) as last_waktu
+         (SELECT aksi FROM user_logs WHERE username = u.username COLLATE utf8mb4_unicode_ci ORDER BY id_log DESC LIMIT 1) as last_aksi,
+         (SELECT waktu FROM user_logs WHERE username = u.username COLLATE utf8mb4_unicode_ci ORDER BY id_log DESC LIMIT 1) as last_waktu
          FROM users u ORDER BY u.id DESC";
 $result = mysqli_query($conn, $query);
 

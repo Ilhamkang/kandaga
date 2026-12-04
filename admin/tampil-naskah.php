@@ -183,6 +183,7 @@ $state['bib_kategori'] = kandagaTampilText($raw, 'bib_kategori', 40);
 $state['bib_tipe'] = kandagaCatalogEnumParam($raw, 'bib_tipe', ['buku', 'jurnal']);
 $bibTahun = filter_var($raw['bib_tahun'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1000, 'max_range' => 2100]]);
 $state['bib_tahun'] = $bibTahun === false ? '' : (int)$bibTahun;
+$state['relasi_bibliografi'] = kandagaCatalogEnumParam($raw, 'relasi_bibliografi', array_keys(kandagaBibliographyStatusDefinitions()));
 $kuratorValue = filter_var($raw['kurator'] ?? '', FILTER_VALIDATE_INT);
 $state['kurator'] = ($kuratorValue !== false && ((int)$kuratorValue === -1 || (int)$kuratorValue >= 1)) ? (int)$kuratorValue : 0;
 $state['scope'] = kandagaCatalogEnumParam($raw, 'scope', ['all', 'mine']) ?: 'all';
@@ -204,7 +205,7 @@ $accessReady = kandagaAccessSchemaReady($conn);
 if (!$structureReady) { $state['record_type'] = ''; $state['parent'] = ''; }
 if (!$identifierReady) $state['identifier_scheme'] = '';
 if (!$historyReady) { $state['location_kind'] = ''; $state['location_certainty'] = ''; $state['location_place'] = ''; }
-if (!$bibReady) { $state['bibliografi'] = 0; $state['bib_kategori'] = ''; $state['bib_tipe'] = ''; $state['bib_tahun'] = ''; unset($definitions['bibliografi']); }
+if (!$bibReady) { $state['bibliografi'] = 0; $state['bib_kategori'] = ''; $state['bib_tipe'] = ''; $state['bib_tahun'] = ''; $state['relasi_bibliografi'] = ''; unset($definitions['bibliografi']); }
 if (!$accessReady) { $state['status_arsip_digital'] = ''; $state['mode_akses_fisik'] = ''; }
 
 $sessionUser = kandagaManuscriptSessionUser($conn);
@@ -249,6 +250,10 @@ if ($state['digital_link'] !== '') {
 if ($state['bib_kategori'] !== '') $addFilter('EXISTS (SELECT 1 FROM naskah_bibliografi nbc JOIN tb_bibliografi bc ON bc.id = nbc.id_bibliografi WHERE nbc.id_naskah = k.id AND bc.kategori = ?)', 's', $state['bib_kategori']);
 if ($state['bib_tipe'] !== '') $addFilter('EXISTS (SELECT 1 FROM naskah_bibliografi nbt JOIN tb_bibliografi bt ON bt.id = nbt.id_bibliografi WHERE nbt.id_naskah = k.id AND bt.tipe_item = ?)', 's', $state['bib_tipe']);
 if ($state['bib_tahun'] !== '') $addFilter('EXISTS (SELECT 1 FROM naskah_bibliografi nby JOIN tb_bibliografi byr ON byr.id = nby.id_bibliografi WHERE nby.id_naskah = k.id AND byr.tahun_terbit = ?)', 's', (string)$state['bib_tahun']);
+if ($state['relasi_bibliografi'] !== '') {
+    [$bibRelClause, $bibRelParams, $bibRelTypes] = kandagaBibliographyStatusCondition($state['relasi_bibliografi']);
+    if ($bibRelClause !== '') $addFilter($bibRelClause, $bibRelTypes, ...$bibRelParams);
+}
 if ($state['kurator'] === -1) $addFilter('NOT EXISTS (SELECT 1 FROM tb_kurasi_koleksi kn WHERE kn.id_lokasi = k.id_lokasi)');
 if ($state['kurator'] > 0) $addFilter('EXISTS (SELECT 1 FROM tb_kurasi_koleksi ku WHERE ku.id_lokasi = k.id_lokasi AND ku.id_user = ?)', 'i', $state['kurator']);
 if ($state['tanggal_dari'] !== '') $addFilter('k.' . $state['date_field'] . ' >= ?', 's', $state['tanggal_dari'] . ' 00:00:00');
@@ -287,6 +292,10 @@ $locationKindOptions = $historyReady ? kandagaTampilOptions($conn, 'SELECT h.loc
 $locationCertaintyOptions = $historyReady ? kandagaTampilOptions($conn, "SELECT h.certainty AS val, h.certainty AS nama, COUNT(*) AS jumlah FROM katalog_location_history h JOIN katalog k ON k.id = h.id_naskah WHERE h.certainty IS NOT NULL AND h.certainty <> '' GROUP BY h.certainty ORDER BY h.certainty") : [];
 $bibKategoriOptions = $bibReady ? kandagaTampilOptions($conn, 'SELECT b.kategori AS val, b.kategori AS nama, COUNT(DISTINCT k.id) AS jumlah FROM naskah_bibliografi nb JOIN tb_bibliografi b ON b.id = nb.id_bibliografi JOIN katalog k ON k.id = nb.id_naskah GROUP BY b.kategori ORDER BY b.kategori') : [];
 $bibTipeOptions = $bibReady ? kandagaTampilOptions($conn, 'SELECT b.tipe_item AS val, b.tipe_item AS nama, COUNT(DISTINCT k.id) AS jumlah FROM naskah_bibliografi nb JOIN tb_bibliografi b ON b.id = nb.id_bibliografi JOIN katalog k ON k.id = nb.id_naskah GROUP BY b.tipe_item ORDER BY b.tipe_item') : [];
+$relasiBibliografiOptions = [];
+foreach (kandagaBibliographyStatusDefinitions() as $value => $meta) {
+    $relasiBibliografiOptions[] = ['val' => $value, 'nama' => $meta['label'], 'jumlah' => null];
+}
 $kuratorOptions = kandagaTampilOptions($conn, "SELECT u.id AS val, COALESCE(NULLIF(u.nama, ''), u.username) AS nama, COUNT(DISTINCT k.id) AS jumlah FROM users u JOIN tb_kurasi_koleksi kk ON kk.id_user = u.id JOIN katalog k ON k.id_lokasi = kk.id_lokasi GROUP BY u.id ORDER BY nama");
 $tanpaKurator = (int)$conn->query('SELECT COUNT(*) FROM katalog k WHERE NOT EXISTS (SELECT 1 FROM tb_kurasi_koleksi kk WHERE kk.id_lokasi = k.id_lokasi)')->fetch_row()[0];
 array_unshift($kuratorOptions, ['val' => '-1', 'nama' => 'Tanpa kurator terdaftar', 'jumlah' => $tanpaKurator]);
@@ -394,6 +403,7 @@ $activeLabels = [
     'bib_kategori' => 'Kategori bibliografi',
     'bib_tipe' => 'Tipe bibliografi',
     'bib_tahun' => 'Tahun bibliografi',
+    'relasi_bibliografi' => 'Relasi bibliografi',
     'kurator' => 'Kurator',
     'scope' => 'Cakupan',
     'tanggal_dari' => 'Tanggal mulai',
@@ -417,6 +427,10 @@ foreach ($activeLabels as $key => $label) {
     elseif ($key === 'status_arsip_digital') $display = kandagaDigitalStatusOptions()[(string)$value] ?? $display;
     elseif ($key === 'mode_akses_fisik') $display = kandagaAccessModeOptions()[(string)$value] ?? $display;
     elseif ($key === 'record_type') $display = (string)$value === 'unit' ? 'Unit' : 'Induk';
+    elseif ($key === 'relasi_bibliografi') {
+        $defs = kandagaBibliographyStatusDefinitions();
+        $display = $defs[(string)$value]['label'] ?? $display;
+    }
     $activeChips[] = kandagaTampilChip($label, $display, kandagaTampilLink($state, ['p' => 1], [$key]));
 }
 
@@ -472,6 +486,7 @@ $resetLink = 'index.php?page=tampil-naskah';
                                     <?= kandagaTampilSelect('aksara', 'Aksara', $facetSelect['aksara'], $state['aksara']) ?>
                                     <?= kandagaTampilSelect('bahasa', 'Bahasa', $facetSelect['bahasa'], $state['bahasa']) ?>
                                     <?= kandagaTampilSelect('bibliografi', 'Bibliografi', $facetSelect['bibliografi'], $state['bibliografi'], 'Semua bibliografi') ?>
+                                    <?= kandagaTampilSelect('relasi_bibliografi', 'Status relasi bibliografi', $relasiBibliografiOptions, $state['relasi_bibliografi']) ?>
                                     <?= kandagaTampilSelect('bib_kategori', 'Kategori bibliografi', $bibKategoriOptions, $state['bib_kategori']) ?>
                                     <?= kandagaTampilSelect('bib_tipe', 'Tipe bibliografi', $bibTipeOptions, $state['bib_tipe']) ?>
                                     <div><label class="form-label small fw-semibold mb-1" for="kt-bib-tahun">Tahun bibliografi</label><input id="kt-bib-tahun" type="number" min="1000" max="2100" name="bib_tahun" class="form-control form-control-sm" value="<?= $esc($state['bib_tahun']) ?>"></div>

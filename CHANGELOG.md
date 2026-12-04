@@ -1,3 +1,10 @@
+# v3.1.82 — Perbaikan statistik, kolasi kontributor, dan relasi bibliografi admin
+
+- Memperbaiki fatal error `/statistik` karena `kandagaBibliographyRelationStats()` dipanggil sebelum `includes/catalog-filters.php` dimuat.
+- Memperbaiki "Illegal mix of collations" pada `/kontributor`, `/detail-kontributor`, dan `admin/status-pengguna.php` dengan `COLLATE utf8mb4_unicode_ci` pada perbandingan `users.username`/`user_logs.username`.
+- Mengekstrak helper statistik facet/bibliografi ke `includes/catalog-facets.php` dan memakai `kandagaBibliographyRelationStats()` bersama.
+- Menyinkronkan card admin dengan statistik publik, menambah modal relasi bibliografi admin, dan menambah filter `relasi_bibliografi` pada `admin/tampil-naskah.php`.
+
 # v3.1.81 — Kompatibilitas MariaDB, Laporan Terpadu, dan privasi lokasi
 
 - Mengganti entri migrasi `026_location_privacy` dengan `027_location_privacy_compat` pada manifest; berkas 026 tidak diubah agar checksum lama tetap valid.

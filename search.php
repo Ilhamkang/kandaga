@@ -12,26 +12,97 @@ require_once __DIR__ . '/includes/digital-access.php';
 require_once __DIR__ . '/includes/version.php';
 require_once __DIR__ . '/includes/public-page-header.php';
 
+if (!function_exists('kandagaSearchKeywordClause')) {
+    /**
+     * Public search keyword clause. Kept verbatim with the original query so
+     * existing facet counts do not change when no bibliography filter is set.
+     *
+     * @return array{0:string,1:array<int,string>,2:string}
+     */
+    function kandagaSearchKeywordClause(array $query): array
+    {
+        $keyword = trim((string)($query['search'] ?? ''));
+        if ($keyword === '') return ['', [], ''];
+        $like = '%' . $keyword . '%';
+        $clause = "(k.judul LIKE ? OR l.nama_tempat LIKE ? OR l.negara LIKE ? OR k.kode_inventaris LIKE ? OR k.riwayat_naskah LIKE ? OR k.deskripsi_fisik LIKE ? OR k.deskripsi_isi LIKE ? OR k.kata_kunci LIKE ? OR EXISTS (SELECT 1 FROM naskah_aksara na JOIN tb_aksara a ON a.id_aksara = na.id_aksara WHERE na.id_naskah = k.id AND a.nama_aksara LIKE ?) OR EXISTS (SELECT 1 FROM naskah_bahasa nb JOIN tb_bahasa b ON b.id_bahasa = nb.id_bahasa WHERE nb.id_naskah = k.id AND b.nama_bahasa LIKE ?) OR EXISTS (SELECT 1 FROM naskah_alas_tulis nat JOIN tb_alas_tulis at ON at.id_alas_tulis = nat.id_alas_tulis WHERE nat.id_naskah = k.id AND at.nama_alas_tulis LIKE ?))";
+        return [$clause, array_fill(0, 11, $like), str_repeat('s', 11)];
+    }
+}
+
+if (!function_exists('kandagaBibliographyExtraClause')) {
+    /**
+     * Non-facet filters applied to every facet count. The bibliography status
+     * is included so the other option lists stay consistent with the results.
+     *
+     * @return array{0:string,1:array<int,mixed>,2:string}
+     */
+    function kandagaBibliographyExtraClause(array $query): array
+    {
+        $parts = [];
+        $params = [];
+        $types = '';
+
+        $digital = kandagaDigitalAccessFilterCondition($query);
+        if ($digital[0] !== '') {
+            $parts[] = $digital[0];
+            $params = array_merge($params, $digital[1]);
+            $types .= $digital[2];
+        }
+
+        $status = kandagaCatalogEnumParam($query, 'relasi_bibliografi', array_keys(kandagaBibliographyStatusDefinitions()));
+        $bibliography = kandagaBibliographyStatusCondition($status);
+        if ($bibliography[0] !== '') {
+            $parts[] = $bibliography[0];
+            $params = array_merge($params, $bibliography[1]);
+            $types .= $bibliography[2];
+        }
+
+        if ($parts === []) return ['', [], ''];
+        return ['(' . implode(' AND ', $parts) . ')', $params, $types];
+    }
+}
+
 if (!function_exists('kandagaCollectFilterOptions')) {
     /**
      * Backwards-compatible wrapper for the public search page. The facet engine
      * now lives in includes/catalog-filters.php and reads the same canonical
-     * relations as the admin catalogue browser. The clause below is kept
-     * verbatim so public search counts do not change.
+     * relations as the admin catalogue browser.
      */
     function kandagaCollectFilterOptions(mysqli $conn, array $query): array
     {
-        $like = '%' . trim((string)($query['search'] ?? '')) . '%';
-        $keywordClause = "(k.judul LIKE ? OR l.nama_tempat LIKE ? OR l.negara LIKE ? OR k.kode_inventaris LIKE ? OR k.riwayat_naskah LIKE ? OR k.deskripsi_fisik LIKE ? OR k.deskripsi_isi LIKE ? OR k.kata_kunci LIKE ? OR EXISTS (SELECT 1 FROM naskah_aksara na JOIN tb_aksara a ON a.id_aksara = na.id_aksara WHERE na.id_naskah = k.id AND a.nama_aksara LIKE ?) OR EXISTS (SELECT 1 FROM naskah_bahasa nb JOIN tb_bahasa b ON b.id_bahasa = nb.id_bahasa WHERE nb.id_naskah = k.id AND b.nama_bahasa LIKE ?) OR EXISTS (SELECT 1 FROM naskah_alas_tulis nat JOIN tb_alas_tulis at ON at.id_alas_tulis = nat.id_alas_tulis WHERE nat.id_naskah = k.id AND at.nama_alas_tulis LIKE ?))";
-        $digital = kandagaDigitalAccessFilterCondition($query);
+        $keyword = kandagaSearchKeywordClause($query);
+        $extra = kandagaBibliographyExtraClause($query);
         return kandagaCatalogFacetOptions($conn, $query, kandagaCatalogFilterDefinitions(['aksara', 'bahasa', 'alas_tulis', 'id_lokasi']), [
-            'keyword_clause' => $keywordClause,
-            'keyword_params' => array_fill(0, 11, $like),
-            'keyword_types' => str_repeat('s', 11),
+            'keyword_clause' => $keyword[0],
+            'keyword_params' => $keyword[1],
+            'keyword_types' => $keyword[2],
+            'extra_where' => $extra[0],
+            'extra_params' => $extra[1],
+            'extra_types' => $extra[2],
+        ]);
+    }
+}
+
+if (!function_exists('kandagaCollectBibliographyStatusOptions')) {
+    /**
+     * Bibliography facet counts. The bibliography selection itself is excluded
+     * from the context so its options remain visible and reversible.
+     *
+     * @return array{counts:array<string,int>,groups:array<string,array<int,array<string,mixed>>>}
+     */
+    function kandagaCollectBibliographyStatusOptions(mysqli $conn, array $query): array
+    {
+        $keyword = kandagaSearchKeywordClause($query);
+        $digital = kandagaDigitalAccessFilterCondition($query);
+        $counts = kandagaBibliographyStatusCounts($conn, $query, kandagaCatalogFilterDefinitions(['aksara', 'bahasa', 'alas_tulis', 'id_lokasi']), [
+            'keyword_clause' => $keyword[0],
+            'keyword_params' => $keyword[1],
+            'keyword_types' => $keyword[2],
             'extra_where' => $digital[0],
             'extra_params' => $digital[1],
             'extra_types' => $digital[2],
         ]);
+        return ['counts' => $counts, 'groups' => kandagaBibliographyStatusOptions($counts)];
     }
 }
 
@@ -39,10 +110,30 @@ if (isset($_GET['filter_options'])) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     try {
-        echo json_encode(['options' => kandagaCollectFilterOptions($conn, $_GET)], JSON_UNESCAPED_UNICODE);
+        $options = kandagaCollectFilterOptions($conn, $_GET);
+        $bibliography = [
+            'counts' => [],
+            'groups' => ['ringkasan' => [], 'eksklusif' => []],
+        ];
+        try {
+            $bibliography = kandagaCollectBibliographyStatusOptions($conn, $_GET);
+        } catch (Throwable $bibError) {
+            // Keep the existing facet options usable on older installations.
+        }
+        echo json_encode([
+            'options' => $options,
+            'relasi_bibliografi' => $bibliography,
+        ], JSON_UNESCAPED_UNICODE);
     } catch (Throwable $error) {
         http_response_code(500);
-        echo json_encode(['options' => [], 'error' => 'Opsi filter tidak tersedia.'], JSON_UNESCAPED_UNICODE);
+        echo json_encode([
+            'options' => [],
+            'relasi_bibliografi' => [
+                'counts' => [],
+                'groups' => ['ringkasan' => [], 'eksklusif' => []],
+            ],
+            'error' => 'Opsi filter tidak tersedia.',
+        ], JSON_UNESCAPED_UNICODE);
     }
     exit;
 }
@@ -76,12 +167,23 @@ $s_aksara       = $_GET['aksara'] ?? '';
 $s_bahasa       = $_GET['bahasa'] ?? '';
 $s_alas         = $_GET['alas_tulis'] ?? '';
 $s_lembaga      = $_GET['id_lokasi'] ?? '';
+$s_relasi       = kandagaCatalogEnumParam($_GET, 'relasi_bibliografi', array_keys(kandagaBibliographyStatusDefinitions()));
 $sortOrder      = (isset($_GET['sort']) && $_GET['sort'] == 'asc') ? "ASC" : "DESC";
 
 $digitalSelection = kandagaDigitalAccessFilterParams($_GET);
 $hasActiveFilters = !empty($search_keyword) || !empty($s_aksara) || !empty($s_bahasa) || !empty($s_alas) || !empty($s_lembaga)
-    || $digitalSelection['iiif'] || $digitalSelection['pdf'];
+    || $s_relasi !== '' || $digitalSelection['iiif'] || $digitalSelection['pdf'];
 $filterOptions = kandagaCollectFilterOptions($conn, $_GET);
+
+$bibStatusCounts = ['total' => 0];
+$bibStatusGroups = kandagaBibliographyStatusOptions($bibStatusCounts);
+try {
+    $bibFacet = kandagaCollectBibliographyStatusOptions($conn, $_GET);
+    $bibStatusCounts = $bibFacet['counts'];
+    $bibStatusGroups = $bibFacet['groups'];
+} catch (Throwable $e) {
+    // Keep the search usable if the relation facet cannot be counted.
+}
 
 // --- 3. BANGUN WHERE CLAUSE DINAMIS ---
 $conditions = [];
@@ -101,6 +203,15 @@ if (!empty($s_lembaga)) { $conditions[] = "k.id_lokasi = ?"; $params[] = (int)$s
 
 $digitalClause = kandagaDigitalAccessFilterCondition($_GET);
 if ($digitalClause[0] !== '') $conditions[] = $digitalClause[0];
+
+if ($s_relasi !== '') {
+    $bibCondition = kandagaBibliographyStatusCondition($s_relasi);
+    if ($bibCondition[0] !== '') {
+        $conditions[] = $bibCondition[0];
+        $params = array_merge($params, $bibCondition[1]);
+        $types .= $bibCondition[2];
+    }
+}
 
 $whereClause = !empty($conditions) ? implode(" AND ", $conditions) : "1=1";
 
@@ -203,6 +314,64 @@ function tampilkanPilihanFilterMobile($param, $label, array $options, $selected)
     }
     echo '</select></div>';
 }
+
+function tampilkanRelasiBibliografiModern(array $groups, array $counts, string $param, string $selected) {
+    $collapseId = 'collapseRelasiBibliografi';
+    echo "<div class='category-header d-flex justify-content-between align-items-center' data-bs-toggle='collapse' data-bs-target='#$collapseId' style='cursor:pointer;'>
+            <span>Relasi Bibliografi</span><i class='fa-solid fa-chevron-down small text-muted'></i>
+          </div>";
+    echo "<div class='collapse show' id='$collapseId'><ul class='list-group list-group-flush mb-2'>";
+
+    $p = $_GET; unset($p[$param]); $p['page'] = 1;
+    $link = '?' . http_build_query($p);
+    $activeStyle = $selected === '' ? 'fw-bold text-primary bg-light' : '';
+    $total = (int)($counts['total'] ?? 0);
+    echo "<li class='list-group-item $activeStyle'>
+            <a href='$link' class='w-100 d-flex justify-content-between align-items-center' style='text-decoration:none;'>
+                <span class='text-truncate pe-2'>Semua naskah</span>
+                <span class='badge text-dark rounded-pill shadow-sm'>" . number_format($total) . "</span>
+            </a>
+          </li>";
+
+    $sections = ['ringkasan' => 'Ringkasan', 'eksklusif' => 'Eksklusif'];
+    foreach ($sections as $key => $label) {
+        if (empty($groups[$key])) continue;
+        echo "<li class='list-group-item bg-light small fw-bold text-muted py-1'>$label</li>";
+        foreach ($groups[$key] as $option) {
+            $value = (string)$option['id'];
+            $nilaiTampil = htmlspecialchars((string)$option['nama'], ENT_QUOTES, 'UTF-8');
+            $note = htmlspecialchars((string)($option['note'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $p = $_GET; $p[$param] = $value; $p['page'] = 1;
+            $link = '?' . http_build_query($p);
+            $isActive = $selected === $value;
+            $activeStyle = $isActive ? 'fw-bold text-primary bg-light' : '';
+            echo "<li class='list-group-item $activeStyle'>
+                    <a href='$link' class='w-100 d-flex justify-content-between align-items-center' style='text-decoration:none;' title='$note'>
+                        <span class='text-truncate pe-2'>$nilaiTampil</span>
+                        <span class='badge text-dark rounded-pill shadow-sm'>" . number_format((int)$option['jumlah']) . "</span>
+                    </a>
+                  </li>";
+        }
+    }
+    echo "<li class='list-group-item small text-muted border-0 pb-0'>Ringkasan boleh tumpang tindih; empat status eksklusif berjumlah total naskah.</li>";
+    echo "</ul></div>";
+}
+
+function tampilkanPilihanRelasiBibliografiMobile(array $groups, array $counts, string $param, string $selected) {
+    echo '<div class="mb-3"><label class="small fw-bold text-muted mb-1">Relasi Bibliografi</label><select name="' . htmlspecialchars($param, ENT_QUOTES, 'UTF-8') . '" class="form-select form-select-sm">';
+    echo '<option value="">Semua naskah (' . number_format((int)($counts['total'] ?? 0)) . ')</option>';
+    $sections = ['ringkasan' => 'Ringkasan', 'eksklusif' => 'Eksklusif'];
+    foreach ($sections as $key => $label) {
+        if (empty($groups[$key])) continue;
+        echo '<optgroup label="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '">';
+        foreach ($groups[$key] as $option) {
+            $value = (string)$option['id'];
+            echo '<option value="' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '"' . ($selected === $value ? ' selected' : '') . '>' . htmlspecialchars((string)$option['nama'], ENT_QUOTES, 'UTF-8') . ' (' . number_format((int)$option['jumlah']) . ')</option>';
+        }
+        echo '</optgroup>';
+    }
+    echo '</select></div>';
+}
 ?>
 
 <!DOCTYPE html>
@@ -212,7 +381,7 @@ function tampilkanPilihanFilterMobile($param, $label, array $options, $selected)
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="robots" content="noindex,follow">
-    <?php $seoType = 'search'; $seoTitle = 'Pencarian Naskah — KANDAGA'; $seoDescription = 'Telusuri katalog manuskrip Sunda berdasarkan judul, bahasa, aksara, lokasi, dan metadata lainnya.'; $seoUrl = BASE_URL . '/search'; include __DIR__ . '/includes/seo-meta.php'; ?>
+    <?php $seoType = 'search'; $seoTitle = 'Pencarian Naskah — KANDAGA'; $seoDescription = 'Telusuri katalog manuskrip Sunda berdasarkan judul, bahasa, aksara, lokasi, relasi bibliografi, dan metadata lainnya.'; $seoUrl = BASE_URL . '/search'; include __DIR__ . '/includes/seo-meta.php'; ?>
     <link rel="stylesheet" href="<?= BASE_URL; ?>/assets/bootstrap/css/bootstrap.min.css?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= BASE_URL; ?>/assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="<?= BASE_URL; ?>/assets/css/style-search.css?v=<?= htmlspecialchars(kandagaVersion(), ENT_QUOTES, 'UTF-8') ?>">
@@ -243,14 +412,19 @@ function tampilkanPilihanFilterMobile($param, $label, array $options, $selected)
     $headerHidden['search_submit'] = bin2hex(random_bytes(16));
 
     ob_start();
-    $activeFilters = ['search' => 'Keyword', 'aksara' => 'Aksara', 'bahasa' => 'Bahasa', 'alas_tulis' => 'Bahan', 'id_lokasi' => 'Lembaga', 'digital_iiif' => 'Akses digital', 'digital_pdf' => 'Akses digital'];
+    $activeFilters = ['search' => 'Keyword', 'aksara' => 'Aksara', 'bahasa' => 'Bahasa', 'alas_tulis' => 'Bahan', 'id_lokasi' => 'Lembaga', 'relasi_bibliografi' => 'Relasi bibliografi', 'digital_iiif' => 'Akses digital', 'digital_pdf' => 'Akses digital'];
     foreach ($activeFilters as $key => $label) {
         if (!empty($_GET[$key])) {
             $val = (string)$_GET[$key];
-            if ($key == 'id_lokasi') { $get = mysqli_query($conn, "SELECT nama_tempat FROM tb_lokasi WHERE id_lokasi = '$val'"); $val = mysqli_fetch_assoc($get)['nama_tempat'] ?? 'Lokasi'; }
-            elseif ($key == 'aksara') { $get = mysqli_query($conn, "SELECT nama_aksara FROM tb_aksara WHERE id_aksara = '$val'"); $val = mysqli_fetch_assoc($get)['nama_aksara'] ?? 'Aksara'; }
-            elseif ($key == 'bahasa') { $get = mysqli_query($conn, "SELECT nama_bahasa FROM tb_bahasa WHERE id_bahasa = '$val'"); $val = mysqli_fetch_assoc($get)['nama_bahasa'] ?? 'Bahasa'; }
-            elseif ($key == 'alas_tulis') { $get = mysqli_query($conn, "SELECT nama_alas_tulis FROM tb_alas_tulis WHERE id_alas_tulis = '$val'"); $val = mysqli_fetch_assoc($get)['nama_alas_tulis'] ?? 'Bahan'; }
+            if ($key == 'id_lokasi') { $id = (int)$val; $get = mysqli_query($conn, "SELECT nama_tempat FROM tb_lokasi WHERE id_lokasi = $id"); $val = mysqli_fetch_assoc($get)['nama_tempat'] ?? 'Lokasi'; }
+            elseif ($key == 'aksara') { $id = (int)$val; $get = mysqli_query($conn, "SELECT nama_aksara FROM tb_aksara WHERE id_aksara = $id"); $val = mysqli_fetch_assoc($get)['nama_aksara'] ?? 'Aksara'; }
+            elseif ($key == 'bahasa') { $id = (int)$val; $get = mysqli_query($conn, "SELECT nama_bahasa FROM tb_bahasa WHERE id_bahasa = $id"); $val = mysqli_fetch_assoc($get)['nama_bahasa'] ?? 'Bahasa'; }
+            elseif ($key == 'alas_tulis') { $id = (int)$val; $get = mysqli_query($conn, "SELECT nama_alas_tulis FROM tb_alas_tulis WHERE id_alas_tulis = $id"); $val = mysqli_fetch_assoc($get)['nama_alas_tulis'] ?? 'Bahan'; }
+            elseif ($key === 'relasi_bibliografi') {
+                $definitions = kandagaBibliographyStatusDefinitions();
+                if (!isset($definitions[$val])) continue;
+                $val = $definitions[$val]['label'];
+            }
             elseif ($key === 'digital_iiif') $val = 'IIIF';
             elseif ($key === 'digital_pdf') $val = 'PDF';
 
@@ -272,7 +446,7 @@ function tampilkanPilihanFilterMobile($param, $label, array $options, $selected)
                 <div id="searchCategoryPanel" class="collapse d-md-block bg-white rounded-lg shadow-sm border p-2 mb-4 sticky-top" style="top: 20px;">
                     <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
                         <span class="fw-bold small">KATEGORI</span>
-                        <?php if ($hasActiveFilters): ?><a href="<?= htmlspecialchars(kandagaSearchLink($_GET, ['page' => 1], ['search', 'aksara', 'bahasa', 'alas_tulis', 'id_lokasi', 'digital_iiif', 'digital_pdf']), ENT_QUOTES, 'UTF-8') ?>" class="text-danger small fw-bold">Reset</a><?php endif; ?>
+                        <?php if ($hasActiveFilters): ?><a href="<?= htmlspecialchars(kandagaSearchLink($_GET, ['page' => 1], ['search', 'aksara', 'bahasa', 'alas_tulis', 'id_lokasi', 'relasi_bibliografi', 'digital_iiif', 'digital_pdf']), ENT_QUOTES, 'UTF-8') ?>" class="text-danger small fw-bold">Reset</a><?php endif; ?>
                     </div>
                     <ul class="list-group list-group-flush">
                         <?php
@@ -280,6 +454,7 @@ function tampilkanPilihanFilterMobile($param, $label, array $options, $selected)
                         tampilkanKategoriModern($filterOptions['alas_tulis'], 'alas_tulis', 'Alas Tulis');
                         tampilkanKategoriModern($filterOptions['aksara'], 'aksara', 'Aksara');
                         tampilkanKategoriModern($filterOptions['bahasa'], 'bahasa', 'Bahasa');
+                        tampilkanRelasiBibliografiModern($bibStatusGroups, $bibStatusCounts, 'relasi_bibliografi', $s_relasi);
                         ?>
                     </ul>
                 </div>
@@ -303,6 +478,7 @@ function tampilkanPilihanFilterMobile($param, $label, array $options, $selected)
                                 tampilkanPilihanFilterMobile('alas_tulis', 'Alas Tulis', $filterOptions['alas_tulis'], $s_alas);
                                 tampilkanPilihanFilterMobile('aksara', 'Aksara', $filterOptions['aksara'], $s_aksara);
                                 tampilkanPilihanFilterMobile('bahasa', 'Bahasa', $filterOptions['bahasa'], $s_bahasa);
+                                tampilkanPilihanRelasiBibliografiMobile($bibStatusGroups, $bibStatusCounts, 'relasi_bibliografi', $s_relasi);
                                 ?>
                                 <div class="mb-3">
                                     <label class="small fw-bold text-muted mb-2">Akses digital</label>
@@ -318,7 +494,7 @@ function tampilkanPilihanFilterMobile($param, $label, array $options, $selected)
                                 </div>
                             </div>
                             <div class="modal-footer justify-content-between">
-                                <a href="<?= htmlspecialchars(kandagaSearchLink($_GET, ['page' => 1], ['search', 'aksara', 'bahasa', 'alas_tulis', 'id_lokasi', 'digital_iiif', 'digital_pdf']), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-link text-danger">Reset</a>
+                                <a href="<?= htmlspecialchars(kandagaSearchLink($_GET, ['page' => 1], ['search', 'aksara', 'bahasa', 'alas_tulis', 'id_lokasi', 'relasi_bibliografi', 'digital_iiif', 'digital_pdf']), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-link text-danger">Reset</a>
                                 <div><button type="button" class="btn btn-light me-2" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Terapkan</button></div>
                             </div>
                         </form>

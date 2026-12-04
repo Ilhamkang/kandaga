@@ -8,13 +8,16 @@
     if (!modal || !modal.getAttribute('data-options-url') || typeof window.fetch !== 'function') return;
 
     var names = ['aksara', 'bahasa', 'alas_tulis', 'id_lokasi'];
-    var selects = names
+    var facetSelects = names
         .map(function (name) { return modal.querySelector('select[name="' + name + '"]'); })
         .filter(Boolean);
+    var relasiSelect = modal.querySelector('select[name="relasi_bibliografi"]');
+    var selects = facetSelects.concat(relasiSelect ? [relasiSelect] : []);
     if (!selects.length) return;
 
     var keywordInput = document.querySelector('.kandaga-search-hero input[name="search"]');
     var controller = null;
+    var numberFormat = new Intl.NumberFormat('en-US');
 
     function queryString() {
         var params = new URLSearchParams();
@@ -44,6 +47,33 @@
         });
     }
 
+    function rebuildRelasi(select, data) {
+        var current = select.value;
+        var counts = data && data.counts ? data.counts : {};
+        var groups = data && data.groups ? data.groups : {};
+        select.innerHTML = '';
+
+        var all = document.createElement('option');
+        all.value = '';
+        all.textContent = 'Semua naskah (' + numberFormat.format(Number(counts.total || 0)) + ')';
+        select.appendChild(all);
+
+        [['ringkasan', 'Ringkasan'], ['eksklusif', 'Eksklusif']].forEach(function (pair) {
+            var options = groups[pair[0]] || [];
+            if (!options.length) return;
+            var group = document.createElement('optgroup');
+            group.label = pair[1];
+            options.forEach(function (option) {
+                var node = document.createElement('option');
+                node.value = String(option.id);
+                node.textContent = option.nama + ' (' + numberFormat.format(Number(option.jumlah || 0)) + ')';
+                if (String(option.id) === current) node.selected = true;
+                group.appendChild(node);
+            });
+            select.appendChild(group);
+        });
+    }
+
     function refresh() {
         if (controller) controller.abort();
         controller = new AbortController();
@@ -58,9 +88,12 @@
                 return response.json();
             })
             .then(function (data) {
-                selects.forEach(function (select) {
+                facetSelects.forEach(function (select) {
                     rebuild(select, data.options && data.options[select.name]);
                 });
+                if (relasiSelect && data.relasi_bibliografi) {
+                    rebuildRelasi(relasiSelect, data.relasi_bibliografi);
+                }
             })
             .catch(function (error) {
                 if (error && error.name === 'AbortError') return;

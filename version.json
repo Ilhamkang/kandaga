@@ -1,4 +1,4 @@
 {
-    "version": "3.1.81",
-    "description": "Perbaikan kompatibilitas MariaDB, privasi lokasi, modul Laporan Terpadu, dan penyederhanaan filter pencarian mobile."
+    "version": "3.1.82",
+    "description": "Perbaikan fatal statistik, kolasi kontributor, serta sinkronisasi dan modal relasi bibliografi admin."
 }

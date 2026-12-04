@@ -236,3 +236,214 @@ if (!function_exists('kandagaCatalogFacetOptions')) {
         return $sets;
     }
 }
+
+if (!function_exists('kandagaBibliographyStatusDefinitions')) {
+    /**
+     * Relation states shared by the public statistics card and search facet.
+     * "ringkasan" entries overlap; "eksklusif" entries partition every
+     * manuscript exactly once.
+     *
+     * @return array<string,array{label:string,group:string,note:string}>
+     */
+    function kandagaBibliographyStatusDefinitions(): array
+    {
+        return [
+            'katalog' => ['label' => 'Katalog', 'group' => 'ringkasan', 'note' => 'Naskah yang memiliki relasi ke entri katalog.'],
+            'penelitian' => ['label' => 'Penelitian', 'group' => 'ringkasan', 'note' => 'Naskah yang memiliki relasi referensi primer atau sekunder.'],
+            'keduanya' => ['label' => 'Katalog + penelitian', 'group' => 'ringkasan', 'note' => 'Naskah yang tercatat di katalog sekaligus sudah diteliti.'],
+            'katalog_saja' => ['label' => 'Hanya katalog', 'group' => 'eksklusif', 'note' => 'Tercatat di katalog, tetapi belum diteliti.'],
+            'penelitian_saja' => ['label' => 'Hanya penelitian', 'group' => 'eksklusif', 'note' => 'Sudah diteliti, tetapi belum tercatat di katalog.'],
+            'belum' => ['label' => 'Belum terhubung', 'group' => 'eksklusif', 'note' => 'Belum memiliki relasi katalog maupun penelitian.'],
+        ];
+    }
+}
+
+if (!function_exists('kandagaBibliographyStatusCondition')) {
+    /**
+     * Canonical EXISTS clause for one bibliography relation state. The
+     * normalised LOWER(TRIM(kategori)) check mirrors pages/statistik.php.
+     *
+     * @return array{0:string,1:array<int,mixed>,2:string}
+     */
+    function kandagaBibliographyStatusCondition(string $status, string $alias = 'k'): array
+    {
+        $catalog = "EXISTS (SELECT 1 FROM naskah_bibliografi nb
+                    JOIN tb_bibliografi b ON b.id = nb.id_bibliografi
+                    WHERE nb.id_naskah = $alias.id
+                      AND LOWER(TRIM(b.kategori)) = 'katalog')";
+        $research = "EXISTS (SELECT 1 FROM naskah_bibliografi nb
+                    JOIN tb_bibliografi b ON b.id = nb.id_bibliografi
+                    WHERE nb.id_naskah = $alias.id
+                      AND LOWER(TRIM(b.kategori)) IN ('referensi primer','referensi sekunder'))";
+
+        switch ($status) {
+            case 'katalog':
+                return [$catalog, [], ''];
+            case 'penelitian':
+                return [$research, [], ''];
+            case 'keduanya':
+                return ["($catalog AND $research)", [], ''];
+            case 'katalog_saja':
+                return ["($catalog AND NOT $research)", [], ''];
+            case 'penelitian_saja':
+                return ["(NOT $catalog AND $research)", [], ''];
+            case 'belum':
+                return ["(NOT $catalog AND NOT $research)", [], ''];
+            default:
+                return ['', [], ''];
+        }
+    }
+}
+
+if (!function_exists('kandagaBibliographyStatusCounts')) {
+    /**
+     * Count bibliography relation states in the current filter context.
+     * Selected facet dimensions are applied, but the bibliography facet itself
+     * is intentionally excluded so its options remain reachable.
+     *
+     * @return array<string,int>
+     */
+    function kandagaBibliographyStatusCounts(mysqli $conn, array $query, array $definitions, array $context = []): array
+    {
+        $keywordClause = (string)($context['keyword_clause'] ?? '');
+        $keywordParams = (array)($context['keyword_params'] ?? []);
+        $keywordTypes = (string)($context['keyword_types'] ?? '');
+        $extraWhere = (string)($context['extra_where'] ?? '');
+        $extraParams = (array)($context['extra_params'] ?? []);
+        $extraTypes = (string)($context['extra_types'] ?? '');
+
+        $conditions = [];
+        $params = [];
+        $types = '';
+        foreach ($definitions as $param => $definition) {
+            $selected = kandagaCatalogIntParam($query, $param);
+            if ($selected === null) continue;
+            if ($definition['relation'] === null) {
+                $conditions[] = 'k.id_lokasi = ?';
+            } else {
+                $conditions[] = 'EXISTS (SELECT 1 FROM ' . $definition['relation'] . ' rel_' . $param
+                    . ' WHERE rel_' . $param . '.id_naskah = k.id'
+                    . ' AND rel_' . $param . '.' . $definition['relation_column'] . ' = ?)';
+            }
+            $params[] = $selected;
+            $types .= 'i';
+        }
+        if ($keywordClause !== '') {
+            $conditions[] = $keywordClause;
+            $params = array_merge($params, $keywordParams);
+            $types .= $keywordTypes;
+        }
+        if ($extraWhere !== '') {
+            $conditions[] = $extraWhere;
+            $params = array_merge($params, $extraParams);
+            $types .= $extraTypes;
+        }
+        $where = $conditions ? implode(' AND ', $conditions) : '1=1';
+
+        $catalog = kandagaBibliographyStatusCondition('katalog')[0];
+        $research = kandagaBibliographyStatusCondition('penelitian')[0];
+        $sql = "SELECT COUNT(*) AS total,
+            SUM(CASE WHEN $catalog THEN 1 ELSE 0 END) AS katalog,
+            SUM(CASE WHEN $research THEN 1 ELSE 0 END) AS penelitian,
+            SUM(CASE WHEN $catalog AND $research THEN 1 ELSE 0 END) AS keduanya,
+            SUM(CASE WHEN $catalog AND NOT $research THEN 1 ELSE 0 END) AS katalog_saja,
+            SUM(CASE WHEN NOT $catalog AND $research THEN 1 ELSE 0 END) AS penelitian_saja,
+            SUM(CASE WHEN NOT $catalog AND NOT $research THEN 1 ELSE 0 END) AS belum
+            FROM katalog k
+            LEFT JOIN tb_lokasi l ON l.id_lokasi = k.id_lokasi
+            WHERE $where";
+
+        $stmt = mysqli_prepare($conn, $sql);
+        if (!$stmt) throw new RuntimeException('Gagal menyiapkan hitungan relasi bibliografi.');
+        if ($params !== []) mysqli_stmt_bind_param($stmt, $types, ...$params);
+        mysqli_stmt_execute($stmt);
+        $row = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        mysqli_stmt_close($stmt);
+
+        $counts = [];
+        foreach (['total', 'katalog', 'penelitian', 'keduanya', 'katalog_saja', 'penelitian_saja', 'belum'] as $key) {
+            $counts[$key] = (int)($row[$key] ?? 0);
+        }
+        return $counts;
+    }
+}
+
+if (!function_exists('kandagaBibliographyStatusOptions')) {
+    /**
+     * Group counts into the two UI sections used by the search sidebar/modal.
+     *
+     * @param array<string,int> $counts
+     * @return array{ringkasan:array<int,array<string,mixed>>,eksklusif:array<int,array<string,mixed>>}
+     */
+    function kandagaBibliographyStatusOptions(array $counts): array
+    {
+        $groups = ['ringkasan' => [], 'eksklusif' => []];
+        foreach (kandagaBibliographyStatusDefinitions() as $status => $definition) {
+            $groups[$definition['group']][] = [
+                'id' => $status,
+                'nama' => $definition['label'],
+                'jumlah' => (int)($counts[$status] ?? 0),
+                'note' => $definition['note'],
+            ];
+        }
+        return $groups;
+    }
+}
+
+if (!function_exists('kandagaBibliographyRelationStats')) {
+    /**
+     * Aggregate bibliography relation status over unique catalogue manuscripts.
+     * Uses EXISTS + normalised kategori to avoid duplicate relation rows.
+     *
+     * @return array{total:int,catalogued:int,researched:int,both:int,only_catalog:int,only_research:int,none:int,linked:int,updated_at:?string}
+     */
+    function kandagaBibliographyRelationStats(mysqli $conn): array
+    {
+        $stats = [
+            'total' => 0,
+            'catalogued' => 0,
+            'researched' => 0,
+            'both' => 0,
+            'only_catalog' => 0,
+            'only_research' => 0,
+            'none' => 0,
+            'linked' => 0,
+            'updated_at' => null,
+        ];
+        $sql = "SELECT COUNT(*) AS total,
+            SUM(CASE WHEN EXISTS(SELECT 1 FROM naskah_bibliografi nb
+                       JOIN tb_bibliografi b ON b.id=nb.id_bibliografi
+                       WHERE nb.id_naskah=k.id
+                         AND LOWER(TRIM(b.kategori)) = 'katalog')
+                     THEN 1 ELSE 0 END) AS catalogued,
+            SUM(CASE WHEN EXISTS(SELECT 1 FROM naskah_bibliografi nb
+                       JOIN tb_bibliografi b ON b.id=nb.id_bibliografi
+                       WHERE nb.id_naskah=k.id
+                         AND LOWER(TRIM(b.kategori)) IN ('referensi primer','referensi sekunder'))
+                     THEN 1 ELSE 0 END) AS researched,
+            SUM(CASE WHEN EXISTS(SELECT 1 FROM naskah_bibliografi nb
+                       JOIN tb_bibliografi b ON b.id=nb.id_bibliografi
+                       WHERE nb.id_naskah=k.id
+                         AND LOWER(TRIM(b.kategori)) = 'katalog')
+                      AND EXISTS(SELECT 1 FROM naskah_bibliografi nb
+                       JOIN tb_bibliografi b ON b.id=nb.id_bibliografi
+                       WHERE nb.id_naskah=k.id
+                         AND LOWER(TRIM(b.kategori)) IN ('referensi primer','referensi sekunder'))
+                     THEN 1 ELSE 0 END) AS both_relations,
+            MAX(GREATEST(COALESCE(k.tanggal_input,'1000-01-01'),COALESCE(k.tanggal_update,'1000-01-01'))) AS updated_at
+            FROM katalog k";
+        $result = $conn->query($sql);
+        $row = $result ? $result->fetch_assoc() : null;
+        if (!is_array($row)) return $stats;
+        $stats['total'] = (int)($row['total'] ?? 0);
+        $stats['catalogued'] = (int)($row['catalogued'] ?? 0);
+        $stats['researched'] = (int)($row['researched'] ?? 0);
+        $stats['both'] = (int)($row['both_relations'] ?? 0);
+        $stats['only_catalog'] = max(0, $stats['catalogued'] - $stats['both']);
+        $stats['only_research'] = max(0, $stats['researched'] - $stats['both']);
+        $stats['linked'] = $stats['catalogued'] + $stats['researched'] - $stats['both'];
+        $stats['none'] = max(0, $stats['total'] - $stats['linked']);
+        $stats['updated_at'] = isset($row['updated_at']) ? (string)$row['updated_at'] : null;
+        return $stats;
+    }
+}
