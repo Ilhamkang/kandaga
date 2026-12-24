@@ -10,6 +10,7 @@
     });
     // Include the token in native and AJAX forms, including dynamically added forms.
     function attach(form) {
+        if ((form.getAttribute('method') || '').toLowerCase() === 'get') return;
         if (!form.querySelector('[name="csrf_token"]')) {
             var input = document.createElement('input');
             input.type = 'hidden'; input.name = 'csrf_token'; input.value = window.KANDAGA_CSRF || '';

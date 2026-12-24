@@ -1,3 +1,11 @@
+# v3.1.85 — Daftar Pustaka dan Preferensi Katalog
+
+- Menambahkan tab kategori, jenis publikasi, filter relasi, dan jumlah naskah pada Daftar Pustaka.
+- Menggabungkan Penyedia Arsip Digital ke Preferensi Katalog, mempertahankan tautan lama dan bagian Koleksi Naskah.
+- Menambahkan pencarian, pengurutan, filter penggunaan, validasi nama, dan pemeriksaan relasi sebelum penghapusan data acuan.
+- Menampilkan 30 entri per halaman dan memuat rincian relasi bertahap dalam modal bersama.
+- Mengecualikan formulir dengan metode GET eksplisit dari penambahan token CSRF otomatis.
+
 # v3.1.84 — Tanda tangan digital Pusat Pembaruan
 
 - Menandatangani manifest beserta checksum berkas, daftar migrasi, penghapusan, dan kunci publik untuk rilis berikutnya.

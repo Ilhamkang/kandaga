@@ -1,4 +1,4 @@
 {
-    "version": "3.1.84",
-    "description": "Pusat Pembaruan memverifikasi tanda tangan Ed25519 untuk paket berikutnya, baik dari repositori maupun unggahan ZIP."
+    "version": "3.1.85",
+    "description": "Daftar Pustaka dan Preferensi Katalog kini menampilkan jumlah naskah terkait, filter penggunaan, dan navigasi tab. Penyedia Arsip Digital bergabung dengan Preferensi Katalog."
 }

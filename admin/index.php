@@ -14,7 +14,10 @@ if (!defined('KANDAGA_ADMIN_SHELL')) define('KANDAGA_ADMIN_SHELL', true);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') kandagaCsrf();
 $page = $_GET['page'] ?? 'dashboard';
 if ($page === 'catalog-importer') { $page = 'metadata-importer'; $_GET['engine'] = 'catalog'; }
-if (in_array($page, ['tampil-lokasi', 'form-lokasi', 'entri_katalog'], true)) $page = 'manage-referensi';
+if (in_array($page, ['tampil-lokasi', 'form-lokasi', 'entri_katalog'], true)) {
+    $page = 'manage-referensi';
+    $_GET['tab'] = 'lokasi';
+}
 
 // Shared styles are loaded once by the shell; page styles keep their original
 // cascade position just before the token bridge in admin-theme.css.
@@ -28,6 +31,8 @@ $adminSharedStyles = [
     'admin/assets/css/admin-user-status.css',
 ];
 $adminPageStyles = [
+    'daftar-pustaka' => ['admin/assets/css/admin-pustaka.css'],
+    'manage-referensi' => ['admin/assets/css/admin-pustaka.css', 'admin/assets/css/admin-preferensi.css'],
     'tampil-naskah' => ['admin/assets/css/admin-catalog-search.css'],
     'inbox' => ['admin/assets/css/style-inbox.css'],
     'feedback-naskah' => ['admin/assets/css/style-inbox.css', 'admin/assets/css/feedback-naskah.css'],
@@ -70,9 +75,6 @@ if (file_exists($cache_file) && (time() - filemtime($cache_file) < 21600)) {
 // 4. Data User & Halaman
 $role_user = $_SESSION['role'] ?? 'kontributor';
 $current_user = !empty($_SESSION['nama']) ? trim($_SESSION['nama']) : 'User';
-$page = $_GET['page'] ?? 'dashboard';
-if ($page === 'catalog-importer') { $page = 'metadata-importer'; $_GET['engine'] = 'catalog'; }
-
 $allowed_pages = [
     'dashboard', 'perubahan', 'tampil-naskah', 'form-input', 'tampil-lokasi', 'cek_sesi', 'test-download',
     'form-edit', 'form-edit_lokasi', 'form-lokasi', 'entri_katalog', 'update', 'metadata-importer', 'catalog-importer',
@@ -222,7 +224,6 @@ $path_foto_user = BASE_URL . "/assets/images/user/" . $foto_user;
                 <?php if ($role_user === 'admin'): ?>
                 <a id="metadataImporterNav" href="index.php?page=metadata-importer" class="nav-link <?= ($page === 'metadata-importer') ? 'active' : ''; ?>"><i class="fa-solid fa-file-import"></i> <span>Metadata Importer</span></a>
                 <a href="index.php?page=manage-referensi" class="nav-link <?= ($page == 'manage-referensi') ? 'active' : ''; ?>"><i class="fa-solid fa-scroll"></i> <span>Preferensi Katalog</span></a>
-                <a href="index.php?page=penyedia-arsip" class="nav-link <?= ($page === 'penyedia-arsip') ? 'active' : ''; ?>"><i class="fa-solid fa-handshake"></i> <span>Penyedia Arsip Digital</span></a>
                 <a href="index.php?page=media-library" class="nav-link <?= ($page === 'media-library') ? 'active' : ''; ?>"><i class="fa-solid fa-folder-open"></i> <span>Pustaka Media</span></a>
                 <a href="index.php?page=form-kurasi-koleksi" class="nav-link <?= ($page == 'form-kurasi-koleksi') ? 'active' : ''; ?>"><i class="fa-solid fa-scroll"></i> <span>Kurator</span></a>
                 <a href="index.php?page=takedown-log" class="nav-link <?= ($page === 'takedown-log') ? 'active' : ''; ?>"><i class="fa-solid fa-shield-halved"></i> <span>Log Take-down</span></a>

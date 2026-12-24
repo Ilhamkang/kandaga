@@ -362,7 +362,7 @@ try {
                 . '</tr>';
         }
         $id = (int) $row['id_penyedia_arsip'];
-        $edit = BASE_URL . '/admin/index.php?page=penyedia-arsip';
+        $edit = BASE_URL . '/admin/index.php?page=manage-referensi&tab=penyedia';
         $web = trim((string) ($row['web_proyek'] ?? ''));
         $webHtml = $web !== '' && filter_var($web, FILTER_VALIDATE_URL)
             ? '<a href="' . lp_h($web) . '" target="_blank" rel="noopener noreferrer" class="laporan-link">' . lp_h($web) . '</a>'

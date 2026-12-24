@@ -187,24 +187,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // --- LOGIKA FILTER TABEL (GET) ---
-$f_kategori = $_GET['f_kategori'] ?? '';
-$f_tipe     = $_GET['f_tipe'] ?? '';
-$f_q        = trim((string)($_GET['q'] ?? ''));
+$bibCategories = [
+    '' => ['Semua', 'fa-layer-group', 'all'],
+    'katalog' => ['Katalog', 'fa-book-open', 'catalog'],
+    'referensi primer' => ['Referensi Primer', 'fa-scroll', 'primary'],
+    'referensi sekunder' => ['Referensi Sekunder', 'fa-graduation-cap', 'secondary'],
+];
+$bibParam = static fn($key) => is_string($_GET[$key] ?? null) ? trim($_GET[$key]) : '';
+$f_kategori = $bibParam('f_kategori');
+if (!isset($bibCategories[$f_kategori])) $f_kategori = '';
+$f_tipe = $bibParam('f_tipe');
+$f_relasi = $bibParam('f_relasi');
+$f_q = $bibParam('q');
 $f_q        = function_exists('mb_substr') ? mb_substr($f_q, 0, 120, 'UTF-8') : substr($f_q, 0, 120);
 
 $conditions = ['1=1']; $params = [];
-if ($f_kategori !== '') { $conditions[] = 'b.kategori = ?'; $params[] = $f_kategori; }
+if ($f_relasi === 'ada') $conditions[] = 'links.total IS NOT NULL';
+if ($f_relasi === 'kosong') $conditions[] = 'links.total IS NULL';
 if ($f_tipe !== '') { $conditions[] = 'b.tipe_item = ?'; $params[] = $f_tipe; }
 if ($f_q !== '') {
     $conditions[] = '(b.judul LIKE ? OR b.subjudul LIKE ? OR b.penyusun LIKE ? OR b.editor LIKE ? OR b.penerbit LIKE ? OR b.kota_terbit LIKE ? OR b.tahun_terbit LIKE ? OR b.isbn_issn LIKE ? OR b.doi LIKE ?)';
     for ($i = 0; $i < 9; $i++) $params[] = '%' . $f_q . '%';
 }
-$query_str = "SELECT b.*,m.cover_filename,m.cover_url FROM tb_bibliografi b LEFT JOIN tb_bibliografi_media m ON m.id_bibliografi=b.id WHERE " . implode(' AND ', $conditions) . " ORDER BY b.penyusun ASC, b.tahun_terbit DESC, b.judul ASC";
-$res = false;
-if ($stmt = $conn->prepare($query_str)) {
-    if ($params) { $bind = [str_repeat('s', count($params))]; foreach ($params as $key => $value) { $params[$key] = $value; $bind[] = &$params[$key]; } call_user_func_array([$stmt, 'bind_param'], $bind); }
-    $stmt->execute(); $res = $stmt->get_result();
+$bibQuery = static function(string $sql, array $values) use ($conn) {
+    $stmt = $conn->prepare($sql);
+    if ($values) $stmt->bind_param(str_repeat('s', count($values)), ...$values);
+    $stmt->execute();
+    return $stmt->get_result();
+};
+$bibFrom = ' FROM tb_bibliografi b LEFT JOIN (
+    SELECT nb.id_bibliografi, COUNT(DISTINCT k.id) AS total
+    FROM naskah_bibliografi nb JOIN katalog k ON k.id=nb.id_naskah
+    GROUP BY nb.id_bibliografi
+) links ON links.id_bibliografi=b.id ';
+// Keep category totals independent of the active tab.
+$bibCounts = array_fill_keys(array_keys($bibCategories), 0);
+$bibGroups = $bibQuery('SELECT b.kategori, COUNT(*) AS total' .
+    ($f_relasi === 'ada' || $f_relasi === 'kosong' ? $bibFrom : ' FROM tb_bibliografi b ') .
+    'WHERE ' . implode(' AND ', $conditions) . ' GROUP BY b.kategori', $params);
+while ($group = $bibGroups->fetch_assoc()) {
+    $key = strtolower(trim((string)$group['kategori']));
+    $bibCounts[''] += (int)$group['total'];
+    if ($key !== '' && isset($bibCounts[$key])) $bibCounts[$key] += (int)$group['total'];
 }
+$bibTotal = $bibCounts[$f_kategori];
+$bibLimit = 30;
+$bibPages = max(1, (int)ceil($bibTotal / $bibLimit));
+$bibPage = min($bibPages, max(1, (int)$bibParam('hal')));
+$bibOffset = ($bibPage - 1) * $bibLimit;
+if ($f_kategori !== '') { $conditions[] = 'b.kategori = ?'; $params[] = $f_kategori; }
+$res = $bibQuery('SELECT b.*,m.cover_filename,m.cover_url,COALESCE(links.total,0) AS linked_count' .
+    $bibFrom . 'LEFT JOIN tb_bibliografi_media m ON m.id_bibliografi=b.id WHERE ' .
+    implode(' AND ', $conditions) . " ORDER BY b.penyusun, b.tahun_terbit DESC, b.judul, b.id LIMIT $bibLimit OFFSET $bibOffset", $params);
+$bibUrl = static function(array $changes) use ($f_kategori, $f_tipe, $f_relasi, $f_q) {
+    $filters = array_replace(['page'=>'daftar-pustaka', 'q'=>$f_q, 'f_tipe'=>$f_tipe,
+        'f_relasi'=>$f_relasi, 'f_kategori'=>$f_kategori], $changes);
+    return 'index.php?' . htmlspecialchars(http_build_query(array_filter($filters, static fn($v) => $v !== '')), ENT_QUOTES);
+};
+$bibNumber = static fn($n) => number_format($n, 0, ',', '.');
 ?>
 
 <?php if (!defined('KANDAGA_ADMIN_SHELL')): ?><div class="container-fluid admin-module-surface py-4"><?php endif; ?>
@@ -214,7 +254,7 @@ if ($stmt = $conn->prepare($query_str)) {
         $pustakaActions .= '<button class="btn btn-outline-success shadow-sm fw-bold px-3" data-bs-toggle="modal" data-bs-target="#modalImportRis"><i class="fa-solid fa-file-import me-1" aria-hidden="true"></i>Impor Zotero (.ris)</button>';
     }
     $pustakaActions .= '<button class="btn btn-primary shadow-sm fw-bold px-3" onclick="window.location.href=\'index.php?page=form-bibliografi\'"><i class="fa-solid fa-circle-plus me-1" aria-hidden="true"></i>Tambah Bibliografi</button>';
-    kandagaPageHeader('Daftar Pustaka', 'fa-book-bookmark', 'Kelola rujukan referensi primer, sekunder, dan katalogisasi manuskrip ala Zotero.', $pustakaActions);
+    kandagaPageHeader('Daftar Pustaka', 'fa-book-bookmark', 'Kelola bibliografi dan telusuri naskah yang terkait dengan setiap pustaka.', $pustakaActions);
     ?>
 
     <?php if (!empty($error_msg)): ?>
@@ -231,37 +271,45 @@ if ($stmt = $conn->prepare($query_str)) {
         </div>
     <?php endif; ?>
 
-    <div class="card border-0 shadow-sm mb-4 bg-light">
+    <div class="card border-0 shadow-sm mb-3">
         <div class="card-body p-3">
-            <form method="GET" action="" class="row g-2 align-items-center">
+            <nav class="bib-tabs" aria-label="Kategori pustaka">
+                <?php foreach ($bibCategories as $value => [$label, $icon, $color]): ?>
+                <a class="bib-tab bib-<?= $color ?>" href="<?= $bibUrl(['f_kategori'=>$value]) ?>" <?= $value === $f_kategori ? 'aria-current="page"' : '' ?>>
+                    <i class="fa-solid <?= $icon ?>" aria-hidden="true"></i>
+                    <span><?= $label ?></span><strong><?= $bibNumber($bibCounts[$value]) ?></strong>
+                </a>
+                <?php endforeach; ?>
+            </nav>
+            <form method="GET" action="index.php" class="row g-2 align-items-center">
                 <input type="hidden" name="page" value="daftar-pustaka">
-                <div class="col-md-4 mb-2 mb-md-0">
+                <input type="hidden" name="f_kategori" value="<?= htmlspecialchars($f_kategori) ?>">
+                <div class="col-12 col-xl">
                     <label class="visually-hidden" for="bibliografi-search">Cari bibliografi</label>
                     <div class="input-group input-group-sm">
                         <input id="bibliografi-search" type="search" name="q" value="<?= htmlspecialchars($f_q, ENT_QUOTES, 'UTF-8') ?>" class="form-control" placeholder="Cari judul, penulis, penerbit, tahun, DOI…" autocomplete="off">
-                        <?php if ($f_q !== ''): ?><a class="btn btn-outline-secondary" href="index.php?page=daftar-pustaka" title="Hapus pencarian"><i class="fa-solid fa-xmark"></i></a><?php endif; ?>
+                        <?php if ($f_q !== ''): ?><a class="btn btn-outline-secondary" href="<?= $bibUrl(['q'=>'']) ?>" aria-label="Hapus pencarian"><i class="fa-solid fa-xmark"></i></a><?php endif; ?>
                     </div>
                 </div>
-                <div class="col-md-2 mb-2 mb-md-0">
-                    <select name="f_kategori" class="form-select form-select-sm">
-                        <option value="">-- Semua Kategori --</option>
-                        <option value="katalog" <?= $f_kategori == 'katalog' ? 'selected' : '' ?>>Katalog</option>
-                        <option value="referensi primer" <?= $f_kategori == 'referensi primer' ? 'selected' : '' ?>>Referensi Primer</option>
-                        <option value="referensi sekunder" <?= $f_kategori == 'referensi sekunder' ? 'selected' : '' ?>>Referensi Sekunder</option>
+                <div class="col-sm col-xl-auto">
+                    <select name="f_tipe" class="form-select form-select-sm" aria-label="Jenis publikasi">
+                        <option value="">Semua jenis</option>
+                        <option value="buku" <?= $f_tipe == 'buku' ? 'selected' : '' ?>>Buku / Bagian Buku</option>
+                        <option value="jurnal" <?= $f_tipe == 'jurnal' ? 'selected' : '' ?>>Artikel Jurnal</option>
                     </select>
                 </div>
-                <div class="col-md-2 mb-2 mb-md-0">
-                    <select name="f_tipe" class="form-select form-select-sm">
-                        <option value="">-- Semua Tipe Item --</option>
-                        <option value="buku" <?= $f_tipe == 'buku' ? 'selected' : '' ?>>Buku (Monograf/Section)</option>
-                        <option value="jurnal" <?= $f_tipe == 'jurnal' ? 'selected' : '' ?>>Jurnal Ilmiah</option>
+                <div class="col-sm col-xl-auto">
+                    <select name="f_relasi" class="form-select form-select-sm" aria-label="Relasi naskah">
+                        <option value="">Semua relasi</option>
+                        <option value="ada" <?= $f_relasi === 'ada' ? 'selected' : '' ?>>Sudah terhubung</option>
+                        <option value="kosong" <?= $f_relasi === 'kosong' ? 'selected' : '' ?>>Belum terhubung</option>
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-sm btn-secondary w-100 fw-bold"><i class="fa-solid fa-filter me-1"></i> Filter</button>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-sm btn-primary fw-bold"><i class="fa-solid fa-filter me-1"></i> Terapkan</button>
                 </div>
-                <?php if($f_q !== '' || !empty($f_kategori) || !empty($f_tipe)): ?>
-                    <div class="col-md-2">
+                <?php if($f_q !== '' || $f_kategori !== '' || $f_tipe !== '' || $f_relasi !== ''): ?>
+                    <div class="col-auto">
                         <a href="index.php?page=daftar-pustaka" class="btn btn-sm btn-link text-muted p-0 mt-1 d-block text-center">Reset</a>
                     </div>
                 <?php endif; ?>
@@ -269,46 +317,58 @@ if ($stmt = $conn->prepare($query_str)) {
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm rounded-lg p-3">
-        <?php if ($f_q !== ''): ?><div class="small text-muted mb-2"><i class="fa-solid fa-magnifying-glass me-1"></i> Hasil pencarian untuk <strong><?= htmlspecialchars($f_q, ENT_QUOTES, 'UTF-8') ?></strong><?= $res ? ' — ' . (int)$res->num_rows . ' entri' : '' ?></div><?php endif; ?>
-        <div class="table-responsive">
-            <table class="table table-hover mb-0 align-middle">
+    <div class="card border-0 shadow-sm p-3 bib-results">
+        <div class="small text-muted mb-2">
+            <?= $bibTotal ? ($bibNumber($bibOffset+1).'–'.$bibNumber($bibOffset+$res->num_rows).' dari ') : '' ?><?= $bibNumber($bibTotal) ?> pustaka
+            <?php if ($f_q !== ''): ?>untuk <strong><?= htmlspecialchars($f_q) ?></strong><?php endif; ?>
+        </div>
+        <div>
+            <table class="table table-hover mb-0 align-middle bib-table" aria-label="Daftar pustaka">
                 <thead class="bg-light">
                     <tr>
-                        <th width="5%" class="text-center">#</th>
-                        <th width="12%">Kategori</th>
-                        <th width="43%">Detail Sitasi / Bibliografi</th>
-                        <th width="25%">Metadata / Identifikasi</th>
-                        <th width="15%" class="text-center">Aksi</th>
+                        <th scope="col" class="text-center">#</th>
+                        <th scope="col">Kategori &amp; Jenis</th>
+                        <th scope="col">Sitasi &amp; Identifikasi</th>
+                        <th scope="col">Relasi Naskah</th>
+                        <th scope="col" class="text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php
-                    $no = 1;
+                    $no = $bibOffset + 1;
                     if ($res && $res->num_rows > 0):
                         while($row = $res->fetch_assoc()):
                             $display_citation = kandagaBibliographyCitation($row);
-                            $kat_badge = 'bg-light text-dark';
-                            if($row['kategori'] == 'katalog') $kat_badge = 'bg-info text-dark';
-                            if($row['kategori'] == 'referensi primer') $kat_badge = 'bg-danger';
-                            if($row['kategori'] == 'referensi sekunder') $kat_badge = 'bg-success';
+                            $category = strtolower(trim((string)$row['kategori']));
+                            [$label, $icon, $color] = $bibCategories[$category ?: '-'] ?? [$category ?: 'Tanpa kategori', 'fa-tag', 'all'];
+                            $journal = $row['tipe_item'] === 'jurnal';
+                            $typeLabel = $journal ? 'Artikel Jurnal' : (trim((string)($row['judul_bab'] ?? '')) !== '' ? 'Bagian Buku' : 'Buku');
                             ?>
                             <tr>
                                 <td class="text-center text-muted fw-bold"><?= $no++ ?></td>
-                                <td>
-                                    <span class="badge <?= $kat_badge ?> text-uppercase px-2 py-1 small fw-bold d-block text-center"><?= $row['kategori'] ?></span>
-                                    <small class="text-muted d-block text-center mt-1"><i class="<?= $row['tipe_item'] == 'buku' ? 'fa-solid fa-book text-muted' : 'fa-solid fa-file-lines text-warning' ?>"></i> <?= ucfirst($row['tipe_item']) ?></small>
+                                <td class="bib-classification">
+                                    <span class="bib-label bib-<?= $color ?>"><i class="fa-solid <?= $icon ?>" aria-hidden="true"></i><?= htmlspecialchars($label) ?></span>
+                                    <small class="text-muted"><i class="fa-solid <?= $journal ? 'fa-file-lines' : 'fa-book' ?> me-1" aria-hidden="true"></i> <?= $typeLabel ?></small>
                                 </td>
-                                <td class="small text-dark align-top">
-                                    <div class="mb-1 d-flex align-items-start"><?php if($cover=kandagaBibliographyCover($row)): ?><img src="<?= htmlspecialchars($cover) ?>" alt="Cover" style="width:42px;height:58px;object-fit:cover" class="rounded me-2"><?php endif; ?><div><?= $display_citation ?></div></div>
-                                    <?php if(!empty($row['subjudul'])): ?>
-                                        <small class="text-muted d-block">Subjudul: <?= htmlspecialchars($row['subjudul']) ?></small>
-                                    <?php endif; ?>
+                                <td class="small bib-citation">
+                                    <div class="d-flex gap-2 align-items-start">
+                                        <?php if ($cover=kandagaBibliographyCover($row)): ?><img src="<?= htmlspecialchars($cover) ?>" alt="" width="42" height="58" loading="lazy" class="rounded object-fit-cover"><?php endif; ?>
+                                        <div><?= $display_citation ?>
+                                            <div class="bib-meta text-muted">
+                                                <?php if (!empty($row['isbn_issn'])): ?><span><i class="fa-solid fa-barcode" aria-hidden="true"></i> <?= htmlspecialchars($row['isbn_issn']) ?></span><?php endif; ?>
+                                                <?php if (!empty($row['doi'])): ?><a href="https://doi.org/<?= htmlspecialchars($row['doi']) ?>" target="_blank" rel="noopener">DOI: <?= htmlspecialchars($row['doi']) ?></a><?php endif; ?>
+                                                <?php if (preg_match('~^https?://~i', (string)($row['url'] ?? ''))): ?><a href="<?= htmlspecialchars($row['url']) ?>" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Sumber</a><?php endif; ?>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </td>
-                                <td class="small text-secondary">
-                                    <?php if(!empty($row['isbn_issn'])): ?> <div><i class="fa-solid fa-barcode me-1"></i> <?= htmlspecialchars($row['isbn_issn']) ?></div> <?php endif; ?>
-                                    <?php if(!empty($row['doi'])): ?> <div><i class="fa-solid fa-fingerprint me-1"></i> <a href="https://doi.org/<?= htmlspecialchars($row['doi']) ?>" target="_blank" class="text-primary"><?= htmlspecialchars($row['doi']) ?></a></div> <?php endif; ?>
-                                    <?php if(!empty($row['url'])): ?> <div><i class="fa-solid fa-link me-1"></i> <a href="<?= htmlspecialchars($row['url']) ?>" target="_blank" class="text-truncate d-inline-block" style="max-width: 180px;"><?= htmlspecialchars($row['url']) ?></a></div> <?php endif; ?>
+                                <td class="bib-links">
+                                    <?php if ($row['linked_count']): ?>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#bibRelated"
+                                            data-bib-id="<?= (int)$row['id'] ?>" data-bib-title="<?= htmlspecialchars($row['judul'] ?: 'Tanpa judul', ENT_QUOTES) ?>">
+                                            <i class="fa-solid fa-link me-1" aria-hidden="true"></i><?= $bibNumber($row['linked_count']) ?> naskah
+                                        </button>
+                                    <?php else: ?><small class="text-muted">Belum terhubung</small><?php endif; ?>
                                 </td>
                                 <td class="text-center">
                                     <div class="btn-group shadow-sm rounded">
@@ -316,21 +376,30 @@ if ($stmt = $conn->prepare($query_str)) {
                                                 onclick="window.location.href='index.php?page=form-bibliografi&id=<?= (int)$row['id'] ?>'">
                                             <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
                                         </button>
-                                        <a href="index.php?page=daftar-pustaka&del_bib=<?= $row['id'] ?>" data-kandaga-delete="1"
+                                        <?php if ($isAdmin): ?><a href="index.php?page=daftar-pustaka&del_bib=<?= (int)$row['id'] ?>" data-kandaga-delete="1"
                                            class="btn btn-sm btn-light text-danger kandaga-action-btn" data-bs-toggle="tooltip" title="Hapus" aria-label="Hapus item pustaka">
                                             <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-                                        </a>
+                                        </a><?php endif; ?>
                                     </div>
                                 </td>
                             </tr>
                         <?php endwhile; else: ?>
-                        <tr><td colspan="5" class="empty-row">Belum ada entri data bibliografi pustaka.</td></tr>
+                        <tr><td colspan="5" class="empty-row">Tidak ada pustaka yang sesuai. <a href="index.php?page=daftar-pustaka">Tampilkan semua</a></td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>
         </div>
+        <?php if ($bibPages > 1): ?>
+        <nav class="d-flex gap-2 justify-content-center align-items-center mt-3 small" aria-label="Halaman pustaka">
+            <?php if ($bibPage > 1): ?><a class="btn btn-sm btn-outline-secondary" href="<?= $bibUrl(['hal'=>$bibPage-1]) ?>" rel="prev">Sebelumnya</a><?php endif; ?>
+            <span><?= $bibPage ?> / <?= $bibPages ?></span>
+            <?php if ($bibPage < $bibPages): ?><a class="btn btn-sm btn-outline-secondary" href="<?= $bibUrl(['hal'=>$bibPage+1]) ?>" rel="next">Berikutnya</a><?php endif; ?>
+        </nav>
+        <?php endif; ?>
     </div>
 <?php if (!defined('KANDAGA_ADMIN_SHELL')): ?></div><?php endif; ?>
+
+<?php $relatedSource = 'bibliografi'; require __DIR__.'/includes/related-manuscripts.php'; ?>
 
 <div class="modal fade" id="modalBib" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">

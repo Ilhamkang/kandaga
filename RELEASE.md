@@ -1,9 +1,12 @@
-# Kandaga v3.1.84
+# Kandaga v3.1.85
 
-Rilis transisi tanda tangan digital Pusat Pembaruan. Paket memuat manifest bertanda tangan Ed25519 dan kunci publik untuk pembaruan berikutnya.
+Daftar Pustaka dan Preferensi Katalog kini memudahkan pengelola menelusuri naskah yang terkait dengan setiap entri.
 
-- Aktifkan ekstensi PHP Sodium pada server web sebelum memperbarui. Gunakan paket resmi dari kanal tepercaya dan cocokkan SHA-256 melalui saluran terpisah. Pemasang 3.1.83 dan sebelumnya belum memeriksa tanda tangan pada pemasangan pertama ini.
-- Setelah 3.1.84 terpasang, unduhan dan unggahan ZIP wajib memiliki tanda tangan tepercaya. Pratinjau menampilkan ID kunci penerbit. Sistem memeriksa kembali manifest sebelum memulai pencadangan.
-- Tidak ada migrasi SQL baru. Paket kumulatif dari 3.1.70 tetap memerlukan cadangan penuh.
+- Daftar Pustaka: pilih kategori melalui tab, saring jenis publikasi dan relasi, lalu klik jumlah naskah untuk melihat judul, kode inventaris, dan lokasi.
+- Preferensi Katalog: kelola Aksara, Alas Tulis, Bahasa, Lokasi, dan Penyedia Arsip Digital dalam lima tab. Tautan penyedia lama otomatis membuka tab yang sesuai. Koleksi Naskah tetap terpisah.
+- Administrator dapat mencari, mengurutkan, dan menyaring data acuan. Sistem menolak nama ganda dalam satu tab serta penghapusan entri yang masih terhubung melalui ID naskah.
+- Daftar menampilkan 30 entri per halaman. Pada layar kecil, informasi disusun vertikal.
 
-Petunjuk pengelola rilis dan rotasi kunci tersedia di `SECURITY.md`.
+Hitungan penyedia mengikuti ID penyedia di katalog, seperti pada Laporan. Periksa data lama yang hanya mencantumkan nama penyedia sebelum menghapus entri.
+
+Tidak ada migrasi SQL baru. Paket kumulatif dari 3.1.70 memerlukan cadangan penuh dan PHP Sodium. Pada 3.1.84, periksa indikator tanda tangan Ed25519 di Pusat Pembaruan sebelum memasang.

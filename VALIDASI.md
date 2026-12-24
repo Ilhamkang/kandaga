@@ -1,3 +1,12 @@
+# Validasi Kandaga v3.1.85 — Bibliografi dan preferensi
+
+- [ ] Periksa tab Daftar Pustaka dengan kombinasi pencarian, jenis, dan relasi. Pastikan filter tetap aktif saat berganti halaman.
+- [ ] Periksa rincian lebih dari 25 naskah terkait, tombol Muat lagi, dan tautan ke detail naskah.
+- [ ] Buka tautan lama Penyedia Arsip Digital. Pastikan tab Penyedia terbuka dan Koleksi Naskah tetap di bagian terpisah.
+- [ ] Uji tambah, edit, penolakan nama ganda, penghapusan entri kosong, dan perlindungan entri yang digunakan pada kelima tab.
+- [ ] Periksa mode padat, foto, kode ISO, serta tata letak desktop dan ponsel.
+- [ ] Verifikasi tanda tangan terhadap kunci 3.1.84, cadangan penuh, instalasi, dan pemulihan. Manifest tidak menambahkan migrasi baru.
+
 # Validasi Kandaga v3.1.84 — Tanda tangan digital
 
 - [ ] Jalankan `php .github/check-security.php` dan `php .github/check-signatures.php`.
