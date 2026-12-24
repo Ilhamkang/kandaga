@@ -10,7 +10,8 @@ try {
     $storage=kandagaUpdateStorage();
     // Use the immutable runner of the selected job while it updates its own live source.
     $runner=__DIR__.'/../includes/update-engine.php';
-    if(preg_match('/^[a-f0-9]{32}$/D',$job)&&is_file($storage.'/'.$job.'/runner.php'))$runner=$storage.'/'.$job.'/runner.php';
+    if(in_array($action,['job','tick','retry','rollback','backup','delete'],true)
+        && preg_match('/^[a-f0-9]{32}$/D',$job)&&is_file($storage.'/'.$job.'/runner.php'))$runner=$storage.'/'.$job.'/runner.php';
     require_once $runner;
     $engine=new KandagaUpdater($conn,ROOT_PATH,$storage);$guard=$engine->lock();
     switch($action){

@@ -1,12 +1,9 @@
-# Kandaga v3.1.83
+# Kandaga v3.1.84
 
-Rilis penguatan keamanan. Sesi login berakhir setelah 30 menit tanpa permintaan ke aplikasi atau 12 jam sejak login. Simpan pekerjaan sebelum meninggalkan editor. PHP atau penyimpanan sesi server dapat mengakhiri sesi lebih awal.
+Rilis transisi tanda tangan digital Pusat Pembaruan. Paket memuat manifest bertanda tangan Ed25519 dan kunci publik untuk pembaruan berikutnya.
 
-- Halaman dan aksi admin menggunakan pemeriksaan status akun bersama. Formulir melalui `kandagaPost()` memeriksa skema, host, dan port Origin serta token CSRF.
-- Pemeriksaan unggahan gambar menggunakan ukuran berkas sementara dan mencocokkan tipe gambar dari dua pemeriksaan.
-- Browser membatasi sumber URL dasar dan penyematan halaman ke origin yang sama. Kebijakan sumber daya lainnya tetap dalam mode pelaporan.
-- Proses build memverifikasi SHA-256 setiap berkas dalam manifest sebelum menulis metadata kanal.
+- Aktifkan ekstensi PHP Sodium pada server web sebelum memperbarui. Gunakan paket resmi dari kanal tepercaya dan cocokkan SHA-256 melalui saluran terpisah. Pemasang 3.1.83 dan sebelumnya belum memeriksa tanda tangan pada pemasangan pertama ini.
+- Setelah 3.1.84 terpasang, unduhan dan unggahan ZIP wajib memiliki tanda tangan tepercaya. Pratinjau menampilkan ID kunci penerbit. Sistem memeriksa kembali manifest sebelum memulai pencadangan.
+- Tidak ada migrasi SQL baru. Paket kumulatif dari 3.1.70 tetap memerlukan cadangan penuh.
 
-**Sebelum memasang:** bila HTTPS berakhir di reverse proxy dan PHP tidak menerima `HTTPS=on`, atur `KANDAGA_FORCE_HTTPS=1` pada lingkungan PHP. Pastikan proksi meneruskan Host dan port publik serta mengalihkan HTTP ke HTTPS. Opsi ini mengaktifkan cookie Secure dan HSTS termasuk subdomain; gunakan hanya jika semua subdomain siap HTTPS. Biarkan `KANDAGA_DEBUG` tidak disetel di produksi. Nilai `1` menampilkan galat PHP untuk pengembangan lokal.
-
-Pembaruan dari 3.1.70–3.1.82 melalui Pusat Pembaruan. Tidak ada migrasi baru. Paket kumulatif tetap memuat migrasi terdahulu dan mensyaratkan cadangan penuh. Uji di staging dan pastikan cadangan dapat dipulihkan sebelum pemasangan produksi.
+Petunjuk pengelola rilis dan rotasi kunci tersedia di `SECURITY.md`.

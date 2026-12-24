@@ -1,3 +1,9 @@
+# v3.1.84 — Tanda tangan digital Pusat Pembaruan
+
+- Menandatangani manifest beserta checksum berkas, daftar migrasi, penghapusan, dan kunci publik untuk rilis berikutnya.
+- Memverifikasi Ed25519 saat pratinjau dan sebelum instalasi, serta memeriksa checksum manifest saat penulisan.
+- Menampilkan ID kunci di pratinjau dan menguji rotasi kunci sebelum publikasi.
+
 # v3.1.83 — Penguatan keamanan
 
 - Membatasi masa sesi login, memusatkan pemeriksaan akun admin, dan memperketat verifikasi Origin pada formulir admin.

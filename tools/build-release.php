@@ -7,6 +7,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 $root = dirname(__DIR__);
 chdir($root);
+require_once $root . '/admin/includes/release-signature.php';
 
 function kdFail(string $message): void {
     fwrite(STDERR, "Gagal: {$message}\n");
@@ -59,6 +60,19 @@ function kdTrackedFiles(): array {
     return $files;
 }
 
+// Only the build step receives the seed. Never forward it to git or other child processes.
+$seed = base64_decode((string)getenv('KANDAGA_SIGNING_SEED'), true);
+putenv('KANDAGA_SIGNING_SEED');
+unset($_ENV['KANDAGA_SIGNING_SEED'], $_SERVER['KANDAGA_SIGNING_SEED']);
+if (!extension_loaded('sodium')) kdFail('Ekstensi Sodium diperlukan untuk menandatangani paket.');
+if ($seed === false || strlen($seed) !== SODIUM_CRYPTO_SIGN_SEEDBYTES) kdFail('KANDAGA_SIGNING_SEED harus berisi seed Ed25519 32 byte dalam Base64.');
+$releaseKeys = json_decode((string)getenv('KANDAGA_RELEASE_KEYS'), true);
+$trusted = KandagaReleaseSignature::keys($releaseKeys);
+$pair = sodium_crypto_sign_seed_keypair($seed);
+sodium_memzero($seed);
+$signer = hash('sha256', sodium_crypto_sign_publickey($pair));
+if (!isset($trusted[$signer])) kdFail('Kunci penandatangan tidak cocok dengan KANDAGA_RELEASE_KEYS.');
+
 $release = (string)@file_get_contents($root . '/RELEASE.md');
 if (!preg_match('/^# Kandaga v(\d+\.\d+\.\d+)\s*$/m', $release, $match)) {
     kdFail('Judul RELEASE.md tidak valid. Contoh: # Kandaga v3.1.66');
@@ -109,7 +123,7 @@ foreach (kdTrackedFiles() as $path) {
 }
 ksort($hashes, SORT_STRING);
 
-foreach (['RELEASE.md', 'version.json', 'admin/update.php', 'admin/includes/update-engine.php', 'config/bootstrap.php'] as $required) {
+foreach (['RELEASE.md', 'version.json', 'admin/update.php', 'admin/includes/update-engine.php', 'admin/includes/release-signature.php', 'config/bootstrap.php'] as $required) {
     if (!isset($hashes[$required])) kdFail('Berkas wajib tidak masuk paket: ' . $required);
 }
 
@@ -146,6 +160,7 @@ $requires = is_array($old['requires'] ?? null) ? $old['requires'] : [
     'extensions' => ['mysqli', 'zip', 'mbstring', 'curl', 'tokenizer'],
 ];
 
+if (!in_array('sodium', $requires['extensions'], true)) $requires['extensions'][] = 'sodium';
 $manifest = [
     'format' => 1,
     'product' => 'kandaga',
@@ -157,7 +172,16 @@ $manifest = [
     'migrations' => $migrations,
     'delete' => $delete,
     'release_notes' => [$description],
+    'release_keys' => $releaseKeys,
 ];
+$manifest['signature'] = [
+    'algorithm' => 'Ed25519',
+    'key_id' => $signer,
+    'value' => base64_encode(sodium_crypto_sign_detached(
+        KandagaReleaseSignature::message($manifest), sodium_crypto_sign_secretkey($pair)
+    )),
+];
+sodium_memzero($pair);
 if (file_put_contents($stage . '/update-manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n") === false) {
     kdFail('Gagal menulis manifest paket.');
 }
@@ -190,6 +214,7 @@ $verify = new ZipArchive();
 if ($verify->open($zipPath) !== true) kdFail('ZIP hasil build tidak dapat dibaca.');
 $built = json_decode((string)$verify->getFromName('update-manifest.json'), true);
 if (!is_array($built) || ($built['version'] ?? '') !== $version) kdFail('Manifest dalam ZIP tidak valid.');
+KandagaReleaseSignature::verify($built, $releaseKeys);
 if (isset($built['files']['update-manifest.json'])) kdFail('Manifest tidak boleh mencantumkan dirinya sendiri dalam files.');
 if ($verify->locateName('update-manifest.json') === false) kdFail('Manifest baru tidak masuk ZIP.');
 if ($built['files'] !== $hashes) kdFail('Daftar berkas ZIP tidak sesuai hasil build.');
@@ -214,3 +239,4 @@ echo "Versi:     {$version} (min_from {$minFrom})\n";
 echo "Berkas:    " . count($hashes) . "\n";
 echo "Migrasi:   " . count($migrations) . "\n";
 echo "SHA-256:   {$channel['sha256']}\n";
+echo "Ed25519:   {$signer}\n";

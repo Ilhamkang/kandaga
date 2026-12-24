@@ -55,6 +55,21 @@ Daftar pustaka yang ikut terkemas ada di [`DEPENDENCIES.md`](DEPENDENCIES.md), d
 
 Karena repositori ini public dan berlisensi AGPL-3.0, perubahan kode akhirnya tetap transparan — yang dijaga adalah **waktu**, bukan kerahasiaan permanen.
 
+## Penandatanganan rilis sejak 3.1.84
+
+Pengelola menyiapkan pasangan Ed25519 di lingkungan tepercaya menggunakan PHP Sodium. Buat seed acak `SODIUM_CRYPTO_SIGN_SEEDBYTES` (32 byte) dengan `random_bytes`, turunkan pasangan dengan `sodium_crypto_sign_seed_keypair` dan ambil kunci publik dengan `sodium_crypto_sign_publickey`. Simpan seed dan cadangan terenkripsi di pengelola rahasia. Jangan mencetak seed ke log atau menyimpannya di repositori.
+
+Di GitHub **Settings → Secrets and variables → Actions**, atur:
+
+- **Secret** `KANDAGA_SIGNING_SEED`: Base64 standar seed 32 byte.
+- **Variable** `KANDAGA_RELEASE_KEYS`: larik JSON berisi satu hingga empat kunci **publik** Base64, misalnya `["<publik-A>","<publik-B>"]`. Nilai ini ikut diterbitkan dalam paket. Verifikasi sidik jari SHA-256 kunci publik melalui saluran terpisah.
+
+Lindungi perubahan workflow dan pembuatan tag `v*`. Hanya langkah build menerima seed. `php tools/build-release.php` memerlukan kedua variabel dan berhenti bila kunci tidak cocok. Jalankan build dari checkout bersih. Paket pengujian dengan kunci sementara tidak boleh dipublikasikan.
+
+Versi 3.1.84 menjadi titik awal kepercayaan. Verifikasi asal paket pertama secara terpisah. Pada pemasangan dari Git tanpa `release_keys` di manifest lokal, administrator harus memasang `KANDAGA_RELEASE_KEYS` dari sumber tepercaya di lingkungan PHP. Jangan mengambil kunci awal dari ZIP yang sedang diperiksa.
+
+Untuk rotasi terencana, tanda tangani rilis peralihan dengan A dan sertakan A serta B. Setelah instalasi menerima B, tanda tangani rilis baru dengan B dan hapus A dari daftar. Simpan paket peralihan untuk instalasi yang melewatkannya. Rollback memulihkan daftar kunci versi lama. Jika kunci diduga bocor, hentikan publikasi dan distribusikan kembali kunci tepercaya melalui saluran independen.
+
 ## Pengerasan deployment
 
 Operator disarankan untuk:

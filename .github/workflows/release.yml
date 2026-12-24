@@ -23,7 +23,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mysqli, zip, mbstring, curl, tokenizer
+          extensions: mysqli, zip, mbstring, curl, tokenizer, sodium
           coverage: none
 
       - name: Verify PHP sources
@@ -32,7 +32,13 @@ jobs:
       - name: Verify session and origin policies
         run: php .github/check-security.php
 
-      - name: Build release package
+      - name: Test release signatures
+        run: php .github/check-signatures.php
+
+      - name: Sign and verify release package
+        env:
+          KANDAGA_SIGNING_SEED: ${{ secrets.KANDAGA_SIGNING_SEED }}
+          KANDAGA_RELEASE_KEYS: ${{ vars.KANDAGA_RELEASE_KEYS }}
         run: php tools/build-release.php
 
       - name: Publish channel to gh-pages

@@ -1,4 +1,4 @@
 {
-    "version": "3.1.83",
-    "description": "Penguatan sesi login, akses admin, formulir, unggahan gambar, kebijakan browser, dan verifikasi paket."
+    "version": "3.1.84",
+    "description": "Pusat Pembaruan memverifikasi tanda tangan Ed25519 untuk paket berikutnya, baik dari repositori maupun unggahan ZIP."
 }

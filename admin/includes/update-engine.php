@@ -241,6 +241,12 @@ class KandagaUpdater {
         $dbVersion=$this->db->query('SELECT VERSION() v')->fetch_assoc()['v'];$family=stripos($dbVersion,'MariaDB')!==false?'mariadb':'mysql';preg_match('/\d+\.\d+\.\d+/',$dbVersion,$v);
         if(version_compare($v[0]??'0',$m['requires'][$family]??($family==='mysql'?'8.0':'10.11'),'<'))throw new RuntimeException('Versi '.$family.' belum memenuhi kebutuhan paket.');
     }
+    private function verifyPublisher(array $manifest): string {
+        require_once $this->root.'/admin/includes/release-signature.php';
+        $installed = self::json($this->root.'/update-manifest.json');
+        $keys = $installed['release_keys'] ?? json_decode((string)getenv('KANDAGA_RELEASE_KEYS'), true);
+        return KandagaReleaseSignature::verify($manifest, is_array($keys) ? $keys : []);
+    }
     public function inspect(string $archive,string $source,array $remote=[]): array {
         if(is_file($this->root.'/maintenance.lock'))throw new RuntimeException('Ada proses aktif. Selesaikan atau pulihkan dahulu.');
         if(!is_file($archive)||filesize($archive)>self::MAX_ZIP)throw new RuntimeException('ZIP tidak tersedia atau lebih dari 100 MB.');
@@ -249,6 +255,8 @@ class KandagaUpdater {
         try{
             $prefix=$zip->locateName('public_html/update-manifest.json')!==false?'public_html/':'';
             $info=$zip->statName($prefix.'update-manifest.json');if(!$info||$info['size']>2097152)throw new RuntimeException('Manifest hilang atau terlalu besar.');$raw=$zip->getFromName($prefix.'update-manifest.json');$m=json_decode($raw?:'',true);if(!is_array($m))throw new RuntimeException('Paket belum memiliki update-manifest.json; gunakan format paket v3.1.10+.');
+            $signer = $this->verifyPublisher($m);
+            if (!isset($m['files']['admin/includes/release-signature.php'])) throw new RuntimeException('Modul verifikasi paket tidak tersedia.');
             $this->validateManifest($m);$this->requirements($m);
             if(!version_compare($m['version'],$this->version(),'>'))throw new RuntimeException('Versi paket harus lebih baru daripada versi terpasang.');
             if(version_compare($this->version(),$m['min_from'],'<'))throw new RuntimeException('Paket memerlukan versi awal minimal '.$m['min_from'].'.');
@@ -273,6 +281,8 @@ class KandagaUpdater {
             $v=self::json($dir.'/stage/version.json');$md=(string)file_get_contents($dir.'/stage/RELEASE.md');
             if(($v['version']??'')!==$m['version']||!preg_match('/^# Kandaga v'.preg_quote($m['version'],'/').'\s*$/m',$md))throw new RuntimeException('Versi RELEASE.md, version.json, dan manifest tidak sinkron.');
             $j=$this->newJob($id,$source,$m);$j['archive_sha256']=hash_file('sha256',$archive);$j['checksum_source']=$remote?(!empty($remote['sha256'])?'repository':'legacy_without_checksum'):'admin_upload';
+            $j['verified_signer']=$signer;
+            $j['manifest_sha256']=hash('sha256',$raw);
             $j['changes']=$this->changes($m);$j['migrations']=$this->migrations($m);$j['expanded_bytes']=$bytes;
             copy(__FILE__,$dir.'/runner.php');$this->save($j,'Paket diperiksa. Menunggu tindakan admin.');return $this->publicJob($j);
         }catch(Throwable $e){$this->removeTree($dir);throw $e;}finally{$zip->close();}
@@ -308,6 +318,15 @@ class KandagaUpdater {
         if(is_file($this->root.'/maintenance.lock'))throw new RuntimeException('Ada maintenance/update yang masih aktif.');
         if(($j['database_identity']??'')!==$this->databaseIdentity())throw new RuntimeException('Database aktif berbeda dari database pada pratinjau.');
         if($j['from']!==$this->version())throw new RuntimeException('Versi terpasang berubah; periksa paket kembali.');
+        if ($j['source'] !== 'database') {
+            $signer = $this->verifyPublisher($j['manifest']);
+            $staged = $this->dir($id).'/stage/update-manifest.json';
+            if ($signer !== ($j['verified_signer'] ?? null) || !is_file($staged)
+                || hash_file('sha256', $staged) !== ($j['manifest_sha256'] ?? null)
+                || self::json($staged) !== $j['manifest']) {
+                throw new RuntimeException('Manifest berubah. Periksa paket kembali.');
+            }
+        }
         $fresh=$j['source']==='database'?[]:$this->changes($j['manifest']);
         if($fresh!==$j['changes'])throw new RuntimeException('Berkas deploy berubah setelah pratinjau. Unggah/periksa ulang paket.');
         if(array_filter($fresh,fn($x)=>$x['local_modified'])&&!$acceptModified)throw new RuntimeException('Konfirmasikan penimpaan modifikasi lokal yang tercantum.');
@@ -394,7 +413,7 @@ class KandagaUpdater {
         $name=$x['path'];$dest=$this->target($name);$dir=$this->dir($j['id']);
         if(!in_array($name,$j['written'],true)){$j['written'][]=$name;$this->save($j);}
         if($x['action']==='delete'){if(is_file($dest)&&!unlink($dest))throw new RuntimeException('Gagal menghapus berkas lama: '.$name);return;}
-        $src=$dir.'/stage/'.$name;$hash=$name==='update-manifest.json'?hash_file('sha256',$src):$j['manifest']['files'][$name];
+        $src=$dir.'/stage/'.$name;$hash=$name==='update-manifest.json'?$j['manifest_sha256']:$j['manifest']['files'][$name];
         if(!is_file($src)||!hash_equals($hash,hash_file('sha256',$src)))throw new RuntimeException('Staging berubah: '.$name);
         $this->atomicFile($src,$dest);
     }

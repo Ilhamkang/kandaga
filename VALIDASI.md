@@ -1,3 +1,11 @@
+# Validasi Kandaga v3.1.84 — Tanda tangan digital
+
+- [ ] Jalankan `php .github/check-security.php` dan `php .github/check-signatures.php`.
+- [ ] Periksa Sodium pada PHP CLI dan server web. Pastikan build berhenti tanpa konfigurasi kunci.
+- [ ] Pasang paket peralihan di staging 3.1.83. Cocokkan ID kunci dengan SHA-256 kunci publik tepercaya.
+- [ ] Dari 3.1.84, periksa versi berikut melalui unduhan dan unggahan manual. Periksa indikator Ed25519 serta backup penuh.
+- [ ] Pastikan sinkronisasi database lokal tetap tersedia. Uji instalasi, pemulihan, dan daftar kunci setelah rollback.
+
 # Validasi Kandaga v3.1.83 — Penguatan keamanan
 
 - [ ] Jalankan `php .github/check-security.php` dan `php tools/build-release.php` dari checkout bersih. Periksa versi 3.1.83 dan cadangan penuh pada pratinjau.
