@@ -1,11 +1,12 @@
-# Kandaga v3.1.82
+# Kandaga v3.1.83
 
-Memperbaiki error pada halaman statistik dan kontributor, lalu menyelaraskan statistik relasi bibliografi antara halaman publik dan admin.
+Rilis penguatan keamanan. Sesi login berakhir setelah 30 menit tanpa permintaan ke aplikasi atau 12 jam sejak login. Simpan pekerjaan sebelum meninggalkan editor. PHP atau penyimpanan sesi server dapat mengakhiri sesi lebih awal.
 
-- Memperbaiki fatal error `/statistik` akibat pemanggilan `kandagaBibliographyRelationStats()` sebelum `includes/catalog-filters.php` dimuat.
-- Memperbaiki error "Illegal mix of collations" pada `/kontributor`, detail kontributor, dan monitor status pengguna admin dengan mematok kolasi perbandingan `users.username` dan `user_logs.username`.
-- Mengekstrak helper agregat facet/statistik bibliografi ke `includes/catalog-facets.php` dan memakai agregat relasi bibliografi bersama untuk publik dan admin.
-- Menyinkronkan angka card admin dengan statistik publik dan menampilkan panel relasi bibliografi admin dengan modal rincian/filter sebelum menuju daftar koleksi `tampil-naskah`.
-- Menambah filter `relasi_bibliografi` pada `admin/tampil-naskah.php` (katalog, penelitian, keduanya, hanya katalog, hanya penelitian, belum terhubung) beserta chip aktif.
+- Halaman dan aksi admin menggunakan pemeriksaan status akun bersama. Formulir melalui `kandagaPost()` memeriksa skema, host, dan port Origin serta token CSRF.
+- Pemeriksaan unggahan gambar menggunakan ukuran berkas sementara dan mencocokkan tipe gambar dari dua pemeriksaan.
+- Browser membatasi sumber URL dasar dan penyematan halaman ke origin yang sama. Kebijakan sumber daya lainnya tetap dalam mode pelaporan.
+- Proses build memverifikasi SHA-256 setiap berkas dalam manifest sebelum menulis metadata kanal.
 
-Rilis ini tidak menambah migrasi SQL. Untuk pembaruan dari v3.1.70 hingga v3.1.81, pasang paket v3.1.82 melalui Pusat Pembaruan.
+**Sebelum memasang:** bila HTTPS berakhir di reverse proxy dan PHP tidak menerima `HTTPS=on`, atur `KANDAGA_FORCE_HTTPS=1` pada lingkungan PHP. Pastikan proksi meneruskan Host dan port publik serta mengalihkan HTTP ke HTTPS. Opsi ini mengaktifkan cookie Secure dan HSTS termasuk subdomain; gunakan hanya jika semua subdomain siap HTTPS. Biarkan `KANDAGA_DEBUG` tidak disetel di produksi. Nilai `1` menampilkan galat PHP untuk pengembangan lokal.
+
+Pembaruan dari 3.1.70–3.1.82 melalui Pusat Pembaruan. Tidak ada migrasi baru. Paket kumulatif tetap memuat migrasi terdahulu dan mensyaratkan cadangan penuh. Uji di staging dan pastikan cadangan dapat dipulihkan sebelum pemasangan produksi.

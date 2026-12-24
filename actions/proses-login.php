@@ -86,7 +86,11 @@ if ($result->num_rows === 1) {
         }
 
         // Regenerate ID Sesi untuk mencegah session fixation
-        session_regenerate_id(true);
+        if (!session_regenerate_id(true)) {
+            http_response_code(503);
+            exit('Sesi belum dapat dibuat. Silakan coba kembali.');
+        }
+        $_SESSION['login_at'] = $_SESSION['last_activity'] = time();
         // Rotate the CSRF secret together with the authenticated session.
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 

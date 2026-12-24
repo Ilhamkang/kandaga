@@ -29,6 +29,9 @@ jobs:
       - name: Verify PHP sources
         run: find . -path ./dist -prune -o -path ./.git -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l
 
+      - name: Verify session and origin policies
+        run: php .github/check-security.php
+
       - name: Build release package
         run: php tools/build-release.php
 

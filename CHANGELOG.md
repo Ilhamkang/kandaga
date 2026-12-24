@@ -1,3 +1,10 @@
+# v3.1.83 — Penguatan keamanan
+
+- Membatasi masa sesi login, memusatkan pemeriksaan akun admin, dan memperketat verifikasi Origin pada formulir admin.
+- Memeriksa ukuran aktual serta kesesuaian MIME unggahan gambar.
+- Mengaktifkan CSP untuk `base-uri` dan `frame-ancestors`, mengatur debug web secara eksplisit, serta menyediakan opsi HTTPS untuk reverse proxy.
+- Menambahkan uji kebijakan sesi dan Origin pada workflow rilis serta verifikasi SHA-256 isi ZIP sebelum metadata kanal ditulis.
+
 # v3.1.82 — Perbaikan statistik, kolasi kontributor, dan relasi bibliografi admin
 
 - Memperbaiki fatal error `/statistik` karena `kandagaBibliographyRelationStats()` dipanggil sebelum `includes/catalog-filters.php` dimuat.

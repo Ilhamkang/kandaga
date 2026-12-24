@@ -25,8 +25,9 @@ function kandagaUpload($field, $directory, $prefix = 'gambar', $maxBytes = 52428
         UPLOAD_ERR_EXTENSION => 'Upload dihentikan oleh ekstensi PHP.'
     ];
     if ($code !== UPLOAD_ERR_OK) throw new InvalidArgumentException($messages[$code] ?? 'Upload gambar gagal.');
-    if ((int)$file['size'] < 1 || (int)$file['size'] > $maxBytes) throw new InvalidArgumentException('Ukuran gambar maksimal ' . ($maxBytes / 1048576) . ' MB.');
-    if (!is_uploaded_file($file['tmp_name'])) throw new InvalidArgumentException('File upload tidak ditemukan.');
+    if (!is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name'])) throw new InvalidArgumentException('File upload tidak ditemukan.');
+    $bytes = filesize($file['tmp_name']);
+    if ($bytes === false || $bytes < 1 || $bytes > $maxBytes) throw new InvalidArgumentException('Ukuran gambar maksimal ' . ($maxBytes / 1048576) . ' MB.');
     $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp'];
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
     $image = @getimagesize($file['tmp_name']);
@@ -34,7 +35,7 @@ function kandagaUpload($field, $directory, $prefix = 'gambar', $maxBytes = 52428
     // dari perangkat pengguna boleh tidak konsisten (mis. .jfif/.JPG).
     // Nama tersimpan tetap memakai ekstensi aman dari MIME yang terdeteksi.
     $width = (int)($image[0] ?? 0); $height = (int)($image[1] ?? 0);
-    if (!isset($allowed[$mime]) || !$image || $width < 1 || $height < 1 || $width > 8000 || $height > 8000 || ($width * $height) > 25000000) {
+    if (!isset($allowed[$mime]) || ($image['mime'] ?? null) !== $mime || $width < 1 || $height < 1 || $width > 8000 || $height > 8000 || ($width * $height) > 25000000) {
         throw new InvalidArgumentException('Gunakan gambar JPG, PNG, GIF, atau WEBP yang valid.');
     }
     if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) throw new InvalidArgumentException('Folder gambar tidak dapat dibuat. Periksa izin server.');

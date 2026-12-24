@@ -42,12 +42,7 @@ if (!defined('BASE_URL')) {
     define('BASE_URL', $base);
 }
 error_reporting(E_ALL);
-// Tampilkan error hanya pada localhost / *.test agar masalah schema mudah
-// dikenali saat development; produksi tetap hanya menulis ke log.
-$localDebugHost = strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? 'localhost'));
-$isLocalDebug = (PHP_SAPI === 'cli')
-    || in_array($localDebugHost, ['localhost', '127.0.0.1', '[::1]', '::1'], true)
-    || substr($localDebugHost, -5) === '.test';
+$isLocalDebug = PHP_SAPI === 'cli' || getenv('KANDAGA_DEBUG') === '1';
 ini_set('display_errors', $isLocalDebug ? '1' : '0');
 ini_set('log_errors', '1');
 // Keep session identifiers in cookies only; never let PHP place a session ID
@@ -59,6 +54,8 @@ ini_set('session.cookie_httponly', '1');
 ini_set('session.cookie_samesite', 'Lax');
 // Baseline response hardening. HSTS is emitted only after HTTPS is confirmed
 // so local HTTP development remains usable.
+header_remove('X-Powered-By');
+header("Content-Security-Policy: base-uri 'self'; frame-ancestors 'self'", false);
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -86,7 +83,19 @@ if (getenv('KANDAGA_DISABLE_CSP_REPORT_ONLY') !== '1') {
     ]);
     header('Content-Security-Policy-Report-Only: ' . $cspReportOnly);
 }
-if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+function kandagaUsesHttps(): bool {
+    return getenv('KANDAGA_FORCE_HTTPS') === '1'
+        || (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off');
+}
+
+function kandagaMatchesOrigin(string $origin, string $host, bool $https): bool {
+    if ($host === '') return false;
+    $scheme = $https ? 'https' : 'http';
+    $defaultPort = $https ? '/:443$/' : '/:80$/';
+    return preg_replace($defaultPort, '', strtolower($origin))
+        === $scheme . '://' . preg_replace($defaultPort, '', strtolower($host));
+}
+if (kandagaUsesHttps()) {
     header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
 }
 ini_set('session.use_strict_mode', '1');
@@ -94,12 +103,44 @@ ini_set('session.use_only_cookies', '1');
 if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([
         'lifetime' => 0, 'path' => (BASE_URL ?: '') . '/',
-        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'secure' => kandagaUsesHttps(),
         'httponly' => true, 'samesite' => 'Lax'
     ]);
     session_start();
 }
+function kandagaSessionExpired(int $now, int $login, int $lastActivity): bool {
+    return $now - $lastActivity >= 1800 || $now - $login >= 43200;
+}
+
+// Sesi lama mendapat titik awal saat permintaan pertama setelah pembaruan.
+if (($_SESSION['status'] ?? '') === 'login') {
+    $sessionNow = time();
+    $_SESSION['login_at'] ??= $sessionNow;
+    $lastActivity = $_SESSION['last_activity'] ?? $_SESSION['login_at'];
+    if (kandagaSessionExpired($sessionNow, $_SESSION['login_at'], $lastActivity)) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+    } else {
+        $_SESSION['last_activity'] = $sessionNow;
+    }
+}
 if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+
+function kandagaRefreshAccount(mysqli $conn, int $id): ?array {
+    $stmt = $conn->prepare('SELECT username, role, status_akun, status_verifikasi FROM users WHERE id = ?');
+    $stmt->bind_param('i', $id);
+    $stmt->execute();
+    $user = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$user || $user['status_akun'] !== 'aktif' || $user['status_verifikasi'] !== 'verified') {
+        $_SESSION = [];
+        session_destroy();
+        return null;
+    }
+    $_SESSION['role'] = $user['role'];
+    $_SESSION['username'] = $user['username'];
+    return $user;
+}
 
 // v3.1.10: maintenance covers public and admin endpoints; updater/login remain accessible.
 if (is_file(ROOT_PATH . '/maintenance.lock')) {

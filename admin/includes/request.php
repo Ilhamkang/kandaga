@@ -35,35 +35,18 @@ function kandagaAuthorize($adminOnly = false) {
         kandagaJson(false, 'Sesi berakhir. Silakan login kembali.', [], 401);
     }
     $id = (int)$_SESSION['admin_id'];
-    $stmt = $conn->prepare('SELECT username, role, status_akun, status_verifikasi FROM users WHERE id = ?');
-    $stmt->bind_param('i', $id);
-    $stmt->execute();
-    $user = $stmt->get_result()->fetch_assoc();
-    if (!$user || $user['status_akun'] !== 'aktif' || $user['status_verifikasi'] !== 'verified') {
+    $user = kandagaRefreshAccount($conn, $id);
+    if (!$user) {
         kandagaJson(false, 'Akun tidak memiliki akses aktif.', [], 403);
     }
-    $_SESSION['role'] = $user['role'];
-    $_SESSION['username'] = $user['username'];
     if ($adminOnly && $user['role'] !== 'admin') kandagaJson(false, 'Hanya administrator yang dapat melakukan aksi ini.', [], 403);
 }
 
 function kandagaSameOriginRequest() {
     $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
-    // Older form submissions and some trusted hosting proxies omit Origin;
-    // CSRF remains the primary control in that case. A browser-supplied
-    // cross-origin Origin, however, must match the current host.
-    if ($origin === '' || strtolower($origin) === 'null') return true;
-    $parts = parse_url($origin);
-    if (!is_array($parts) || empty($parts['host'])) return false;
-    $requestHost = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
-    $originHost = strtolower((string)$parts['host']);
-    $requestHost = preg_replace('/:\d+$/', '', $requestHost);
-    if ($requestHost !== $originHost) return false;
-    if (isset($parts['port'])) {
-        $requestPort = (int)(parse_url('//' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_PORT) ?: 0);
-        if ($requestPort !== (int)$parts['port']) return false;
-    }
-    return true;
+    // Formulir lama tanpa Origin tetap wajib menyertakan token CSRF.
+    if ($origin === '') return true;
+    return kandagaMatchesOrigin($origin, $_SERVER['HTTP_HOST'] ?? '', kandagaUsesHttps());
 }
 
 function kandagaCsrf() {

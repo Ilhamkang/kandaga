@@ -184,9 +184,6 @@ $channel = [
     'zip_filename' => $zipFilename,
     'sha256' => kdHash($zipPath),
 ];
-if (file_put_contents($dist . '/version.json', json_encode($channel, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n") === false) {
-    kdFail('Gagal menulis channel version.json.');
-}
 
 // Self-check before the workflow publishes anything.
 $verify = new ZipArchive();
@@ -195,10 +192,19 @@ $built = json_decode((string)$verify->getFromName('update-manifest.json'), true)
 if (!is_array($built) || ($built['version'] ?? '') !== $version) kdFail('Manifest dalam ZIP tidak valid.');
 if (isset($built['files']['update-manifest.json'])) kdFail('Manifest tidak boleh mencantumkan dirinya sendiri dalam files.');
 if ($verify->locateName('update-manifest.json') === false) kdFail('Manifest baru tidak masuk ZIP.');
-foreach ($built['files'] as $name => $hash) {
-    if ($verify->locateName($name) === false) kdFail('Berkas manifest hilang dari ZIP: ' . $name);
+if ($built['files'] !== $hashes) kdFail('Daftar berkas ZIP tidak sesuai hasil build.');
+foreach ($hashes as $name => $hash) {
+    $stream = $verify->getStream($name);
+    if (!$stream) kdFail('Berkas manifest hilang dari ZIP: ' . $name);
+    $context = hash_init('sha256');
+    hash_update_stream($context, $stream);
+    fclose($stream);
+    if (hash_final($context) !== $hash) kdFail('Checksum ZIP tidak sesuai: ' . $name);
 }
 $verify->close();
+if (file_put_contents($dist . '/version.json', json_encode($channel, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n") === false) {
+    kdFail('Gagal menulis channel version.json.');
+}
 
 kdRemoveTree($stage);
 

@@ -1,3 +1,13 @@
+# Validasi Kandaga v3.1.83 — Penguatan keamanan
+
+- [ ] Jalankan `php .github/check-security.php` dan `php tools/build-release.php` dari checkout bersih. Periksa versi 3.1.83 dan cadangan penuh pada pratinjau.
+- [ ] Di staging HTTPS, periksa cookie Secure, HttpOnly, SameSite=Lax, CSP aktif dan Report-Only. Pastikan PHP mencatat galat tanpa menampilkannya di web.
+- [ ] Uji login, logout, penyimpanan formulir editor dan admin, serta pergantian peran dan penonaktifan akun uji. Pastikan halaman dan aksi JSON mengikuti status terbaru.
+- [ ] Pastikan sesi kedaluwarsa meminta login kembali. Periksa batas 30 menit tanpa permintaan dan 12 jam sejak login; hentikan polling untuk pengujian waktu idle.
+- [ ] Uji unggahan JPG, PNG, GIF, WebP pada editor dan profil. Pastikan gambar terbaca setelah penyimpanan.
+- [ ] Uji katalog, pencarian, detail, IIIF, bibliografi, statistik, dan laporan pada desktop dan ponsel.
+- [ ] Di salinan staging, perbarui dari 3.1.82, periksa data, lalu uji pemulihan kode dan database dari cadangan.
+
 # Validasi Kandaga v3.1.65 — KRIR Tahap 3
 
 - [ ] Pastikan versi berubah dari 3.1.64 ke 3.1.65 dan paket ditandai code-only; tidak ada migrasi SQL atau backup database.

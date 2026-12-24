@@ -1,4 +1,4 @@
 {
-    "version": "3.1.82",
-    "description": "Perbaikan fatal statistik, kolasi kontributor, serta sinkronisasi dan modal relasi bibliografi admin."
+    "version": "3.1.83",
+    "description": "Penguatan sesi login, akses admin, formulir, unggahan gambar, kebijakan browser, dan verifikasi paket."
 }
