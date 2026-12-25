@@ -1,0 +1,6 @@
+{
+    "version": "3.1.86",
+    "description": "Verifikasi email dan moderasi kontributor baru. Pusat Pembaruan menentukan kebutuhan cadangan database berdasarkan status migrasi.",
+    "zip_filename": "kandaga-3.1.86.zip",
+    "sha256": "65d8d69d4020a0828628434d3465869c853346018ea37dc21fc9201254bbac2e"
+}
