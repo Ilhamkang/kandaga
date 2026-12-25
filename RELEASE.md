@@ -1,12 +1,8 @@
-# Kandaga v3.1.85
+# Kandaga v3.1.86
 
-Daftar Pustaka dan Preferensi Katalog kini memudahkan pengelola menelusuri naskah yang terkait dengan setiap entri.
+Kontributor baru mengonfirmasi email sebelum memperoleh akses. Goah menampilkan status email dan persetujuan akun secara terpisah.
 
-- Daftar Pustaka: pilih kategori melalui tab, saring jenis publikasi dan relasi, lalu klik jumlah naskah untuk melihat judul, kode inventaris, dan lokasi.
-- Preferensi Katalog: kelola Aksara, Alas Tulis, Bahasa, Lokasi, dan Penyedia Arsip Digital dalam lima tab. Tautan penyedia lama otomatis membuka tab yang sesuai. Koleksi Naskah tetap terpisah.
-- Administrator dapat mencari, mengurutkan, dan menyaring data acuan. Sistem menolak nama ganda dalam satu tab serta penghapusan entri yang masih terhubung melalui ID naskah.
-- Daftar menampilkan 30 entri per halaman. Pada layar kecil, informasi disusun vertikal.
-
-Hitungan penyedia mengikuti ID penyedia di katalog, seperti pada Laporan. Periksa data lama yang hanya mencantumkan nama penyedia sebelum menghapus entri.
-
-Tidak ada migrasi SQL baru. Paket kumulatif dari 3.1.70 memerlukan cadangan penuh dan PHP Sodium. Pada 3.1.84, periksa indikator tanda tangan Ed25519 di Pusat Pembaruan sebelum memasang.
+- Pemasangan dari 3.1.85 memerlukan cadangan penuh untuk migrasi 028. Akun lama dan akun buatan admin tetap mengikuti status persetujuan yang sudah ada.
+- Setelah pemasangan, buka Goah → Pengaturan. Isi URL utama situs dan email notifikasi admin, lalu pastikan SMTP aktif melalui email uji. Moderasi manual menjadi bawaan. Persetujuan otomatis dapat diaktifkan setelah konfirmasi email.
+- Tautan sekali pakai berlaku 24 jam. Jika pengiriman gagal, pendaftaran tetap tersimpan. Kirim ulang melalui halaman login atau Daftar Pengguna.
+- Mulai pembaruan berikutnya, Pusat Pembaruan menawarkan cadangan kode saja bila kebijakan paket mengizinkan dan seluruh migrasi sudah sesuai. Administrator tetap dapat memilih cadangan penuh.

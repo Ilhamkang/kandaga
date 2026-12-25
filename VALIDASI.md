@@ -1,3 +1,10 @@
+# Validasi Kandaga v3.1.86
+
+- [ ] Uji cadangan penuh, migrasi 028, akses akun lama, dan pemulihan dari 3.1.85.
+- [ ] Periksa pengiriman SMTP, konfirmasi, kirim ulang, penolakan, dan kedua mode persetujuan.
+- [ ] Periksa rekomendasi kode saja ketika seluruh migrasi sesuai, pilihan penuh manual, dan pemulihan kode.
+- [ ] Periksa kewajiban cadangan penuh saat struktur atau catatan migrasi belum lengkap.
+
 # Validasi Kandaga v3.1.85 — Bibliografi dan preferensi
 
 - [ ] Periksa tab Daftar Pustaka dengan kombinasi pencarian, jenis, dan relasi. Pastikan filter tetap aktif saat berganti halaman.

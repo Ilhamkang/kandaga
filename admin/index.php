@@ -235,7 +235,14 @@ $path_foto_user = BASE_URL . "/assets/images/user/" . $foto_user;
                 <hr class="sidebar-divider">
                 <a href="index.php?page=profil-user" class="nav-link <?= ($page == 'profil-user') ? 'active' : ''; ?>"><i class="fa-solid fa-user-gear"></i> <span>Pengaturan Profil</span></a>
                 <?php if ($role_user === 'admin'): ?>
-                <a href="index.php?page=daftar-pengguna" class="nav-link <?= ($page == 'daftar-pengguna') ? 'active' : ''; ?>"><i class="fa-solid fa-users"></i> <span>Daftar Pengguna</span></a>
+                <?php
+                require_once __DIR__.'/../includes/registration.php';
+                $reviewCount = kandagaRegistrationReady($conn) ? (int)$conn->query("SELECT COUNT(*) FROM users
+                    WHERE status_verifikasi='pending' AND status_akun='aktif' AND (registered_public_at IS NULL OR email_verified_at IS NOT NULL)")->fetch_row()[0] : 0;
+                ?>
+                <a href="index.php?page=daftar-pengguna" class="nav-link <?= ($page == 'daftar-pengguna') ? 'active' : ''; ?>"><i class="fa-solid fa-users"></i> <span>Daftar Pengguna</span>
+                    <?php if ($reviewCount): ?><span class="badge bg-warning text-dark ms-auto" title="Menunggu peninjauan"><?= $reviewCount ?></span><?php endif; ?>
+                </a>
                 <a href="index.php?page=form-pendaftaran-user" class="nav-link <?= ($page === 'form-pendaftaran-user') ? 'active' : ''; ?>"><i class="fa-solid fa-user-plus"></i> <span>Tambah Pengguna</span></a>
                 <a href="index.php?page=status-pengguna" class="nav-link <?= ($page == 'status-pengguna') ? 'active' : ''; ?>"><i class="fa-solid fa-user-gear"></i> <span>Monitor Status</span></a>
                 <a href="index.php?page=log-user" class="nav-link <?= ($page == 'log-user') ? 'active' : ''; ?>"><i class="fa-solid fa-clock-rotate-left"></i> <span>Log Aktivitas</span></a>

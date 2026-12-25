@@ -16,10 +16,10 @@
         ]
     },
     "backup": {
-        "default": "full",
-        "allow_code_only": false,
+        "default": "auto",
+        "allow_code_only": true,
         "database": "auto",
-        "note": "Paket menyertakan migrasi SQL; backup database wajib."
+        "note": "Cadangan penuh wajib jika struktur atau riwayat migrasi perlu diperbarui."
     },
     "files": {
         ".htaccess": "1a2cac7ac26d2e1d7500e325b0119987dfac2972844038c030011a1657843413",
@@ -549,6 +549,18 @@
                     "table": "tb_lokasi",
                     "columns": ["jenis_koleksi", "izin_tampil_alamat", "kota_kabupaten"]
                 }
+            ]
+        },
+        {
+            "id": "028_email_verification",
+            "path": "migrations/028_email_verification.sql",
+            "sha256": "78ed0ed0adb71bb46c4feb85f721d8462b873200ccdac7b8b79e9eea3d235f07",
+            "idempotent": true,
+            "backward_compatible": true,
+            "checks": [
+                {"table":"users","columns":["registered_public_at","email_verified_at","approved_at","approved_by","review_note"]},
+                {"table":"kandaga_registration_settings","columns":["id","automatic","site_url","notify_email"]},
+                {"table":"kandaga_email_verifications","columns":["id","user_id","email_hash","token_hash","created_at","expires_at","used_at","delivery"],"unique":[["token_hash"]],"indexes":[["user_id","created_at"]]}
             ]
         }
     ],

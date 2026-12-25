@@ -26,16 +26,46 @@ async function load(){const s=await request('summary');el('updateVersion').textC
 }
 function preview(j){current=j;el('updatePreview').hidden=false;el('updateProgress').hidden=true;
  const conflicts=j.changes.filter(c=>c.local_modified);const counts={add:0,replace:0,delete:0};j.changes.forEach(c=>counts[c.action]++);
- const codeOnlyAllowed=j.code_only_allowed!==false&&(!j.migrations||j.migrations.length===0);const databaseBackupAllowed=j.database_backup_allowed!==false;const defaultMode=j.backup_mode|| (codeOnlyAllowed?'code':'full');
- const backupSelector=databaseBackupAllowed?'<div class="border rounded p-3 mb-3"><strong>Strategi backup</strong><select id="backupMode" class="form-select mt-2"><option value="auto"'+(defaultMode==='auto'?' selected':'')+'>Otomatis — kode saja bila tanpa migrasi SQL</option>'+(codeOnlyAllowed?'<option value="code"'+(defaultMode==='code'?' selected':'')+'>Backup kode saja</option>':'')+'<option value="full"'+(defaultMode==='full'?' selected':'')+'>Kode + database penuh</option></select><small class="text-muted d-block mt-2">'+(codeOnlyAllowed?'Paket ini tidak membawa migrasi SQL; mode kode saja menghindari backup tabel kunjungan.':'Paket ini membawa migrasi SQL; backup database penuh diperlukan untuk pemulihan.')+'</small></div>':'<div class="border rounded p-3 mb-3"><strong>Backup</strong><p class="mb-0 text-muted">Paket ini adalah pembaruan kode saja. Backup database dinonaktifkan agar tabel kunjungan tidak dipindai atau disalin.</p><input type="hidden" id="backupMode" value="code"></div>';
+ const modes={code:'Kode saja',full:'Kode dan database penuh'};
+ const recommended=j.recommended_backup||j.backup_mode;
+ const canChoose=j.code_only_allowed && j.database_backup_allowed;
+ const backupSelector=`<section class="border rounded p-3 mb-3">
+   <h3 class="h6">Cadangan otomatis: ${esc(modes[recommended]||'Periksa ulang paket')}</h3>
+   <p class="small mb-2">${esc(j.backup_reason||'Periksa ulang paket untuk memperbarui rekomendasi.')}</p>
+   ${canChoose?`<label class="form-label" for="backupMode">Strategi pencadangan</label>
+    <select id="backupMode" class="form-select">
+      <option value="auto">Otomatis — ${esc(modes[recommended])}</option>
+      <option value="full">Selalu cadangkan kode dan database</option>
+    </select>`:'<input type="hidden" id="backupMode" value="auto">'}
+   <p class="small text-muted mt-2 mb-0" id="backupExplanation"></p>
+ </section>`;
  el('updatePreview').innerHTML='<h2 class="h5">Pratinjau '+esc(j.from)+' → '+esc(j.to)+'</h2><p>'+counts.add+' berkas baru · '+counts.replace+' diperbarui · '+counts.delete+' dihapus</p>'+ (j.checksum_source==='legacy_without_checksum'?'<div class="alert alert-warning">Repositori lama belum menyediakan checksum ZIP. Hash isi paket sudah diperiksa; identitas penerbit belum diverifikasi dengan tanda tangan digital.</div>':'')+'<div class="update-scroll mb-3"><table class="table table-sm"><thead><tr><th>Berkas</th><th>Perubahan</th></tr></thead><tbody>'+j.changes.map(c=>'<tr><td class="update-path">'+esc(c.path)+'</td><td>'+esc(c.action)+(c.local_modified?' · <strong class="text-warning">Modifikasi lokal</strong>':'')+'</td></tr>').join('')+'</tbody></table></div><p>Migrasi: '+j.migrations.map(m=>esc(m.id)+' ('+esc({applied:'Siap',verify_existing:'Struktur tersedia',pending:'Perlu migrasi'}[m.state]||m.state)+')').join(', ')+'</p>'+backupSelector+'<p class="small text-muted">Konfigurasi koneksi dan gambar/upload dilindungi. Backup pilihan dibuat sebelum pemasangan. Selama proses, situs berada dalam maintenance.</p>'+(conflicts.length?'<label class="d-block"><input type="checkbox" id="acceptModified"> Saya menyetujui penimpaan '+conflicts.length+' berkas dengan modifikasi lokal di atas.</label>':'')+'<button id="beginUpdate" class="btn btn-primary"><i class="fa-solid fa-play me-2"></i>Jalankan Update</button>';
- el('beginUpdate').onclick=()=>action(async()=>{if(conflicts.length&&!el('acceptModified').checked)throw Error('Periksa dan setujui daftar modifikasi lokal dahulu.');const result=await Swal.fire({title:'Jalankan pembaruan?',text:'Situs akan masuk maintenance sesuai strategi backup yang dipilih.',icon:'question',showCancelButton:true,confirmButtonText:'Jalankan',cancelButtonText:'Batal'});if(!result.isConfirmed)return;await request('begin',{job:j.id,accept_modified:conflicts.length?1:0,backup_mode:el('backupMode')?el('backupMode').value:'auto'});await pump(j.id);});
+ const selected=()=>el('backupMode').value==='auto'?recommended:el('backupMode').value;
+ function explain(){
+  el('backupExplanation').textContent=selected()==='code'
+   ?'Tabel tidak disalin dan migrasi tidak dijalankan. Pemulihan hanya mengembalikan kode.'
+   :'Kode dan seluruh tabel dicadangkan sebelum pemasangan.';
+ }
+ el('backupMode').onchange=explain;
+ explain();
+ el('beginUpdate').onclick=()=>action(async()=>{
+  if(conflicts.length&&!el('acceptModified').checked)throw Error('Periksa dan setujui daftar modifikasi lokal dahulu.');
+  const choice=el('backupMode').value;
+  const result=await Swal.fire({title:'Jalankan pembaruan?',text:`Cadangan: ${modes[selected()]}. Situs akan masuk mode pemeliharaan.`,icon:'question',showCancelButton:true,confirmButtonText:'Jalankan',cancelButtonText:'Batal'});
+  if(!result.isConfirmed)return;
+  await request('begin',{job:j.id,accept_modified:conflicts.length?1:0,backup_mode:choice});
+  await pump(j.id);
+ });
  if(j.source!=='database'){
   const status=document.createElement('div');
   status.className='alert '+(j.verified_signer?'alert-success':'alert-warning');
   status.textContent=j.verified_signer?'Tanda tangan penerbit terverifikasi · Ed25519 · ID kunci '+j.verified_signer.slice(0,16):'Tanda tangan belum diverifikasi. Periksa ulang paket.';
   el('updatePreview').prepend(status);
   el('beginUpdate').disabled=!j.verified_signer;
+ }
+ if(!j.backup_options?.length){
+  el('beginUpdate').disabled=true;
+  el('backupExplanation').textContent='Pilihan cadangan tidak tersedia. Periksa kembali paket pembaruan.';
  }
  el('updatePreview').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -46,7 +76,15 @@ function progress(j){current=j;el('updatePreview').hidden=true;el('updateProgres
 async function pump(id){if(pumping)return;pumping=true;try{let j=await request('job',{job:id});progress(j);while(active(j.state)){j=await request('tick',{job:id});progress(j);await new Promise(r=>setTimeout(r,250));}if(j.state==='completed')notice('Pembaruan selesai. Muat ulang halaman untuk memakai versi terbaru.','success');else if(j.state==='needs_recovery')notice('Proses terhenti. Maintenance tetap aktif; periksa rincian dan pilih tindakan pemulihan.','warning');await load();}finally{pumping=false;if(current)progress(current);}}
 async function downloadBackup(id,kind){const body=new FormData();body.set('action','backup');body.set('job',id);body.set('kind',kind);body.set('csrf_token',csrf);const res=await fetch(api,{method:'POST',headers:{'X-CSRF-Token':csrf},body});if(!res.ok){const e=await res.json();throw Error(e.message||'Unduhan backup gagal.');}const blob=await res.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='kandaga-backup-'+id+'-'+(kind==='code'?'code.zip':'database.sql');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 root.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;action(async()=>{const id=b.dataset.job;switch(b.dataset.action){case 'open':{const j=await request('job',{job:id});j.state==='preview'?preview(j):progress(j);break;}case 'continue':await pump(id);break;case 'retry':await request('retry',{job:id});await pump(id);break;case 'backup-code':await downloadBackup(id,'code');break;case 'backup-database':await downloadBackup(id,'database');break;case 'delete':{const answer=await Swal.fire({title:'Hapus pekerjaan dan backup?',text:'Cadangan pekerjaan ini tidak dapat dipakai lagi setelah dihapus.',icon:'warning',showCancelButton:true,confirmButtonText:'Hapus',cancelButtonText:'Batal'});if(answer.isConfirmed){await request('delete',{job:id,confirmation:'HAPUS BACKUP'});await load();}break;}case 'rollback':case 'restore':{const database=b.dataset.action==='restore';const answer=await Swal.fire({title:database?'Pulihkan seluruh database?':'Pulihkan kode?',text:database?'Data baru sejak backup akan hilang. Ketik PULIHKAN DATABASE untuk melanjutkan.':'Kode akan dikembalikan; migrasi tambahan yang kompatibel tetap tersimpan.',input:database?'text':undefined,icon:'warning',showCancelButton:true,confirmButtonText:'Pulihkan',cancelButtonText:'Batal'});if(!answer.isConfirmed)return;await request('rollback',{job:id,database:database?1:0,confirmation:database?answer.value:''});window.location.href=recovery+'?job='+encodeURIComponent(id);break;}}});});
-el('refreshUpdates').onclick=()=>action(load);el('setupUpdates').onclick=()=>action(async()=>{await request('setup');notice('Pusat pembaruan siap.','success');await load();});el('schemaUpdate').onclick=()=>action(async()=>preview(await request('schema')));
+el('refreshUpdates').onclick=()=>action(load);el('setupUpdates').onclick=()=>action(async()=>{await request('setup');notice('Pusat pembaruan siap.','success');await load();});
+el('schemaUpdate').onclick=()=>action(async()=>{
+ const result=await request('schema');
+ if(result.up_to_date){
+  el('updatePreview').hidden=true;
+  notice('Seluruh migrasi sudah sesuai. Tidak perlu pencadangan atau sinkronisasi.','success');
+  await load();
+ }else preview(result);
+});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!busy)action(load);});
 el('checkRemote').onclick=()=>action(async()=>{remote=await request('remote');el('remoteResult').innerHTML='<strong>Versi repositori: '+esc(remote.version)+'</strong><p>'+esc(remote.description)+'</p>'+(remote.newer?'<button id="downloadPackage" class="btn btn-primary"><i class="fa-solid fa-download me-2"></i>Unduh & Periksa</button>':'<p class="text-success">Tidak ada versi lebih baru di repositori.</p>');if(remote.newer)el('downloadPackage').onclick=()=>action(async()=>preview(await request('download',{expected_version:remote.version})));});
 el('packageUpload').onsubmit=e=>{e.preventDefault();action(async()=>{const file=el('packageFile').files[0];if(!file||!file.name.toLowerCase().endsWith('.zip'))throw Error('Pilih paket ZIP.');

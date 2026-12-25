@@ -48,7 +48,9 @@ if ((int)($loginState['count'] ?? 0) >= 10) {
 }
 
 // 4. Query Data
-$sql = "SELECT id, username, password, role, nama, status_akun, status_verifikasi FROM users WHERE username = ?";
+require_once __DIR__.'/../includes/registration.php';
+$registrationFields = kandagaRegistrationReady($conn) ? ', registered_public_at, email_verified_at' : '';
+$sql = "SELECT id, username, password, role, nama, status_akun, status_verifikasi $registrationFields FROM users WHERE username = ?";
 $stmt = $conn->prepare($sql);
 $stmt->bind_param("s", $username);
 $stmt->execute();
@@ -67,6 +69,14 @@ if ($result->num_rows === 1) {
         }
 
         // --- CEK STATUS VERIFIKASI ---
+        if (!empty($row['registered_public_at']) && empty($row['email_verified_at']) && $row['status_verifikasi'] !== 'rejected') {
+            header('Location: '.BASE_URL.'/pages/verifikasi-email.php');
+            exit;
+        }
+        if ($row['status_verifikasi'] === 'pending') {
+            header('Location: '.BASE_URL.'/login.php?pesan='.rawurlencode('Pendaftaran menunggu persetujuan administrator.'));
+            exit;
+        }
         if ($row['status_verifikasi'] !== 'verified') {
             header("Location: " . BASE_URL . "/login.php?pesan=Akun belum diverifikasi atau ditolak. Hubungi admin.");
             exit();

@@ -140,17 +140,11 @@ $delete = array_values(array_filter(
     static fn($path) => is_string($path) && $path !== '' && !kdProtected($path) && !isset($hashes[$path])
 ));
 
-$backup = is_array($old['backup'] ?? null) ? $old['backup'] : [];
-if ($migrations) {
-    $backup['default'] = 'full';
-    $backup['allow_code_only'] = false;
-    $backup['database'] = 'auto';
-    $backup['note'] = 'Paket menyertakan migrasi SQL; backup database wajib.';
-} else {
-    $backup['default'] = 'code';
-    $backup['allow_code_only'] = true;
-    $backup['database'] = 'never';
-    $backup['note'] = 'Rilis code-only tanpa migrasi SQL; backup database dinonaktifkan.';
+// The cumulative list also contains older migrations. The installing site
+// decides which ones need work. Older engines default to full for this list.
+$backup = $old['backup'] ?? ['default'=>'auto', 'allow_code_only'=>true, 'database'=>'auto'];
+if ($migrations && ($backup['database'] ?? 'auto') === 'never') {
+    kdFail('Paket kumulatif harus mendukung cadangan database.');
 }
 
 $requires = is_array($old['requires'] ?? null) ? $old['requires'] : [

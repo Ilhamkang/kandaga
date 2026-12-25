@@ -85,6 +85,7 @@ if ($pesan === 'gagal') {
     </form>
 
     <div class="text-center mt-3">
+        <a class="d-block small mb-2" href="<?= BASE_URL ?>/pages/verifikasi-email.php">Kirim ulang email verifikasi</a>
         <a href="<?= BASE_URL ?>/" class="text-decoration-none" style="color:var(--kandaga-heading, #0f172a); font-size:0.8rem;">
             <i class="fa-solid fa-arrow-left"></i> Kembali ke Katalog
         </a>

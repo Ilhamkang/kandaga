@@ -1,3 +1,9 @@
+# v3.1.86 — Verifikasi email dan pencadangan otomatis
+
+- Menambahkan migrasi 028, tautan konfirmasi 24 jam, pengiriman ulang terbatas, dan notifikasi SMTP.
+- Memisahkan status email dan persetujuan kontributor dengan moderasi manual sebagai bawaan.
+- Menentukan kebutuhan cadangan dari struktur dan riwayat migrasi pada pratinjau dan sebelum pemasangan.
+
 # v3.1.85 — Daftar Pustaka dan Preferensi Katalog
 
 - Menambahkan tab kategori, jenis publikasi, filter relasi, dan jumlah naskah pada Daftar Pustaka.

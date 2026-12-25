@@ -1,4 +1,4 @@
 {
-    "version": "3.1.85",
-    "description": "Daftar Pustaka dan Preferensi Katalog kini menampilkan jumlah naskah terkait, filter penggunaan, dan navigasi tab. Penyedia Arsip Digital bergabung dengan Preferensi Katalog."
+    "version": "3.1.86",
+    "description": "Verifikasi email dan moderasi kontributor baru. Pusat Pembaruan menentukan kebutuhan cadangan database berdasarkan status migrasi."
 }

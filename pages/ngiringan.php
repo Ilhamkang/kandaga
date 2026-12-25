@@ -19,7 +19,8 @@ if (session_status() === PHP_SESSION_NONE) session_start();
     <img src="<?= BASE_URL ?>/assets/images/favicon.png" alt="Logo" class="brand-logo">
     <h5 class="text-center mb-4" style="color:var(--kandaga-heading, #0f172a); font-weight:800;">Daftar Kontributor</h5>
 
-    <form id="registerForm">
+    <form id="registerForm" method="post" action="<?= BASE_URL ?>/actions/proses-registrasi.php">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
         <div class="mb-3">
             <label>Username</label>
             <div class="input-group">
@@ -67,6 +68,7 @@ if (session_status() === PHP_SESSION_NONE) session_start();
             </div>
         </div>
 
+        <p class="small text-muted">Setelah mendaftar, konfirmasikan alamat email Anda melalui tautan yang kami kirim.</p>
         <button type="submit" class="btn btn-login" id="btnSubmit">DAFTAR SEKARANG</button>
     </form>
 
@@ -118,9 +120,7 @@ if (session_status() === PHP_SESSION_NONE) session_start();
                 var data = (typeof res === 'string') ? JSON.parse(res) : res;
 
                 if (data.success) {
-                    Swal.fire('Berhasil!', data.message, 'success').then(() => {
-                        window.location.href = '<?= BASE_URL ?>/login.php';
-                    });
+                    window.location.href = '<?= BASE_URL ?>/pages/verifikasi-email.php';
                 } else {
                     Swal.fire('Gagal!', data.message, 'error');
                     btn.prop('disabled', false).html('DAFTAR SEKARANG');

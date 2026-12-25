@@ -1,6 +1,6 @@
 <?php
 /**
- * Small dependency-free SMTP sender used only by the administrator reply flow.
+ * Shared SMTP sender for correspondence and contributor registration.
  * It deliberately keeps credentials out of the browser and out of SQL.
  */
 require_once __DIR__ . '/mail-settings.php';

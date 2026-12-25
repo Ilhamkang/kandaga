@@ -18,18 +18,40 @@ class KandagaUpdater {
         if (file_put_contents($tmp,json_encode($data,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),LOCK_EX)===false || !rename($tmp,$file)) throw new RuntimeException('Gagal menyimpan status update.');
         @chmod($file,0600);
     }
-    private function defaultBackupMode(array $manifest): string {
-        $declared=(string)($manifest['backup']['default']??'auto');
-        if(!in_array($declared,['auto','code','full'],true))$declared='auto';
-        if($declared==='code')return empty($manifest['migrations'])?'code':'full';
-        if($declared==='full')return 'full';
-        return empty($manifest['migrations'])?'code':'full';
-    }
-    private function codeOnlyAllowed(array $manifest): bool {
-        return empty($manifest['migrations']) && (($manifest['backup']['allow_code_only']??true)!==false);
-    }
-    private function databaseBackupAllowed(array $manifest): bool {
-        return (($manifest['backup']['database']??'auto') !== 'never');
+    /** Only a fully recorded, matching schema can skip all database writes. */
+    public static function backupPlan(array $manifest, array $migrations, string $source): array {
+        $policy = $manifest['backup'] ?? [];
+        $database = $policy['database'] ?? 'auto';
+        $required = [];
+        foreach ($manifest['migrations'] as $i => $migration) {
+            $checked = $migrations[$i] ?? [];
+            if (($checked['id'] ?? null) !== $migration['id']
+                || ($checked['sha256'] ?? null) !== $migration['sha256']
+                || ($checked['state'] ?? null) !== 'applied') {
+                $required[] = $migration['id'];
+            }
+        }
+        $full = $database !== 'never';
+        $code = !$required && $source !== 'database'
+            && ($policy['allow_code_only'] ?? empty($manifest['migrations'])) === true
+            && in_array($database, ['auto','never'], true)
+            && in_array($policy['default'] ?? 'auto', ['auto','code'], true);
+        if ($required) {
+            $reason = 'Struktur atau riwayat migrasi perlu dilengkapi: '.implode(', ', $required).'.';
+        } elseif (!$code) {
+            $reason = $source === 'database' ? 'Sinkronisasi database memerlukan cadangan penuh.' : 'Kebijakan paket mewajibkan cadangan penuh.';
+        } elseif ($migrations) {
+            $reason = 'Seluruh '.count($migrations).' migrasi sudah tercatat. Checksum dan struktur database sesuai.';
+        } else {
+            $reason = 'Paket tidak memuat migrasi database.';
+        }
+        return [
+            'recommended_backup'=>$code ? 'code' : 'full',
+            'backup_reason'=>$reason,
+            'code_only_allowed'=>$code,
+            'database_backup_allowed'=>$full,
+            'backup_options'=>$code ? ($full ? ['auto','code','full'] : ['auto','code']) : ($full ? ['auto','full'] : []),
+        ];
     }
     public function lock() {
         $h=fopen($this->store.'/engine.lock','c');
@@ -184,13 +206,13 @@ class KandagaUpdater {
         ];
     }
     public function publicJob(array $j): array {
+        if (!isset($j['manifest'])) return $j;
         $manifest = is_array($j['manifest'] ?? null) ? $j['manifest'] : [];
         $j['description'] = (string)($manifest['description'] ?? '');
         $j['release_notes'] = is_array($manifest['release_notes'] ?? null) ? $manifest['release_notes'] : [];
-        $j['code_only_allowed']=$this->codeOnlyAllowed($manifest);
-        $j['backup_mode']=(string)($j['backup_mode']??$this->defaultBackupMode($manifest));
-        $j['database_backup_allowed']=$this->databaseBackupAllowed($manifest);
-        $j['backup_options']=$j['database_backup_allowed']?['auto','code','full']:['code'];
+        $plan = self::backupPlan($manifest, $j['migrations'] ?? [], $j['source']);
+        $j = array_replace($j, $plan);
+        if ($j['state'] === 'preview') $j['backup_mode'] = $plan['recommended_backup'];
         $activity=(string)($j['last_activity_at']??$j['updated_at']??$j['created_at']??'');
         $activityAt=$activity!==''?strtotime($activity):false;
         $j['activity_age_seconds']=$activityAt===false?null:max(0,time()-$activityAt);
@@ -288,7 +310,7 @@ class KandagaUpdater {
         }catch(Throwable $e){$this->removeTree($dir);throw $e;}finally{$zip->close();}
     }
     private function newJob(string $id,string $source,array $m): array {
-        return ['id'=>$id,'source'=>$source,'database'=>$this->db->query('SELECT DATABASE() AS name')->fetch_assoc()['name'],'database_identity'=>$this->databaseIdentity(),'from'=>$this->version(),'to'=>$m['version'],'manifest'=>$m,'state'=>'preview','created_at'=>date('c'),'updated_at'=>date('c'),'actor'=>(string)($_SESSION['username']??'admin'),'log'=>[],'written'=>[],'cursor'=>0,'db_started'=>false,'backup_mode'=>$this->defaultBackupMode($m),'code_backup_ready'=>false,'backup_ready'=>false];
+        return ['id'=>$id,'source'=>$source,'database'=>$this->db->query('SELECT DATABASE() AS name')->fetch_assoc()['name'],'database_identity'=>$this->databaseIdentity(),'from'=>$this->version(),'to'=>$m['version'],'manifest'=>$m,'state'=>'preview','created_at'=>date('c'),'updated_at'=>date('c'),'actor'=>(string)($_SESSION['username']??'admin'),'log'=>[],'written'=>[],'cursor'=>0,'db_started'=>false,'backup_mode'=>'auto','code_backup_ready'=>false,'backup_ready'=>false];
     }
     private function changes(array $m): array {
         $old=is_file($this->root.'/update-manifest.json')?self::json($this->root.'/update-manifest.json'):['files'=>[]];$out=[];
@@ -307,9 +329,13 @@ class KandagaUpdater {
         if(is_file($this->root.'/maintenance.lock'))throw new RuntimeException('Ada update aktif.');
         if(!$this->ready())throw new RuntimeException('Siapkan pusat pembaruan dahulu.');
         $m=self::json($this->root.'/update-manifest.json');$this->validateManifest($m);
+        $checked = $this->migrations($m);
+        if (!array_filter($checked, static fn($x) => $x['state'] !== 'applied')) {
+            return ['up_to_date'=>true];
+        }
         $id=bin2hex(random_bytes(16));$dir=$this->store.'/'.$id;mkdir($dir,0700);mkdir($dir.'/stage',0700);
         foreach($m['migrations'] as $x){$dst=$dir.'/stage/'.$x['path'];if(!is_dir(dirname($dst)))mkdir(dirname($dst),0700,true);copy($this->root.'/'.$x['path'],$dst);if(!hash_equals($x['sha256'],hash_file('sha256',$dst)))throw new RuntimeException('Checksum SQL lokal berubah.');}
-        $j=$this->newJob($id,'database',$m);$j['changes']=[];$j['migrations']=$this->migrations($m);$j['expanded_bytes']=0;$j['checksum_source']='local_installed';
+        $j=$this->newJob($id,'database',$m);$j['changes']=[];$j['migrations']=$checked;$j['expanded_bytes']=0;$j['checksum_source']='local_installed';
         copy(__FILE__,$dir.'/runner.php');$this->save($j,'Pratinjau sinkronisasi database dibuat.');return $j;
     }
     public function begin(string $id,bool $acceptModified,?string $backupMode=null): array {
@@ -333,10 +359,12 @@ class KandagaUpdater {
         $this->requirements($j['manifest']);
         $requested=(string)($backupMode??($_POST['backup_mode']??'auto'));
         if(!in_array($requested,['auto','code','full'],true))throw new InvalidArgumentException('Mode backup tidak valid.');
-        if($requested==='full'&&!$this->databaseBackupAllowed($j['manifest']))throw new RuntimeException('Paket ini ditetapkan sebagai pembaruan kode saja; backup database dinonaktifkan.');
-        $effective=$requested==='auto'?$this->defaultBackupMode($j['manifest']):$requested;
-        if($effective==='full'&&!$this->databaseBackupAllowed($j['manifest']))throw new RuntimeException('Paket ini ditetapkan sebagai pembaruan kode saja; backup database dinonaktifkan.');
-        if($effective==='code'&&!$this->codeOnlyAllowed($j['manifest']))throw new RuntimeException('Backup kode saja hanya tersedia untuk paket tanpa migrasi SQL.');
+        $checked = $this->migrations($j['manifest']);
+        if ($checked !== $j['migrations']) throw new RuntimeException('Kondisi migrasi berubah sejak pratinjau. Periksa ulang paket.');
+        $plan = self::backupPlan($j['manifest'], $checked, $j['source']);
+        if (!$plan['backup_options']) throw new RuntimeException('Kebijakan paket tidak memungkinkan cadangan yang diperlukan.');
+        $effective = $requested === 'auto' ? $plan['recommended_backup'] : $requested;
+        if (!in_array($effective, $plan['backup_options'], true)) throw new RuntimeException('Mode cadangan tidak diizinkan. '.$plan['backup_reason']);
         $j['backup_mode']=$effective;
         $need=($j['expanded_bytes']*2)+52428800;
         if($effective!=='code'){
@@ -352,7 +380,9 @@ class KandagaUpdater {
         }
         if(disk_free_space($this->store)<$need||disk_free_space($this->root)<$j['expanded_bytes']+10485760)throw new RuntimeException('Ruang kosong belum cukup untuk staging dan backup.');
         $lock=fopen($this->root.'/maintenance.lock','x');if(!$lock)throw new RuntimeException('Tidak dapat mengaktifkan maintenance.');fwrite($lock,json_encode(['job'=>$id,'started_at'=>date('c'),'phase'=>'backup_code','last_tick_at'=>date('c')]));fclose($lock);
-        $j['state']='backup_code';$this->save($j,'Maintenance aktif; pencadangan dimulai.');return $j;
+        $j['state']='backup_code';
+        $this->save($j,($effective==='code'?'Cadangan kode saja. ':'Cadangan penuh. ').$plan['backup_reason']);
+        return $j;
     }
     private function q(string $identifier): string {return '`'.str_replace('`','``',$identifier).'`';}
     private function backupCode(array &$j): void {
@@ -407,7 +437,11 @@ class KandagaUpdater {
             if(in_array($name,['RELEASE.md','version.json','update-manifest.json'],true))continue;
             $this->writeEntry($j,$x);
         }
-        if($j['cursor']>=count($j['changes'])){$j['state']='migrate';$j['cursor']=0;$this->save($j,'Berkas aplikasi terpasang. Memeriksa migrasi database.');}else $this->save($j);
+        if ($j['cursor'] >= count($j['changes'])) {
+            $j['state'] = $j['backup_mode'] === 'code' ? 'verify' : 'migrate';
+            $j['cursor'] = 0;
+            $this->save($j, $j['state'] === 'verify' ? 'Berkas terpasang. Tahap migrasi dilewati.' : 'Berkas terpasang. Memeriksa migrasi database.');
+        } else $this->save($j);
     }
     private function writeEntry(array &$j,array $x): void {
         $name=$x['path'];$dest=$this->target($name);$dir=$this->dir($j['id']);
@@ -426,7 +460,11 @@ class KandagaUpdater {
         if(function_exists('opcache_invalidate'))@opcache_invalidate($dest,true);
     }
     private function migrate(array &$j): void {
+        if ($j['backup_mode'] !== 'full' || empty($j['backup_ready'])) throw new RuntimeException('Migrasi memerlukan cadangan database yang sudah selesai.');
         $i=$j['cursor'];$list=$j['manifest']['migrations'];
+        // Skip already recorded migrations in one tick. Verify all again before completion.
+        while (isset($list[$i]) && ($j['migrations'][$i]['state'] ?? '') === 'applied') $i++;
+        $j['cursor']=$i;
         if($i>=count($list)){$j['state']='verify';$this->save($j,'Seluruh migrasi selesai. Memeriksa hasil instalasi.');return;}
         $m=$list[$i];$source=$this->dir($j['id']).'/stage/'.$m['path'];
         if(!hash_equals($m['sha256'],hash_file('sha256',$source)))throw new RuntimeException('Checksum SQL berubah.');
@@ -440,7 +478,9 @@ class KandagaUpdater {
     }
     private function verify(array &$j): void {
         $this->db->query('SELECT 1');
-        foreach($j['manifest']['migrations'] as $m)if(!$this->checkSchema($m))throw new RuntimeException('Schema belum lengkap: '.$m['id']);
+        foreach ($this->migrations($j['manifest']) as $m) {
+            if ($m['state'] !== 'applied') throw new RuntimeException('Struktur atau riwayat migrasi belum sesuai: '.$m['id']);
+        }
         if($j['source']!=='database'){
             foreach($j['manifest']['files'] as $name=>$hash){if(in_array($name,['RELEASE.md','version.json'],true))continue;if(!is_file($this->target($name))||!hash_equals($hash,hash_file('sha256',$this->target($name))))throw new RuntimeException('Verifikasi berkas gagal: '.$name);}
             foreach($j['changes'] as $x)if(in_array($x['path'],['RELEASE.md','version.json','update-manifest.json'],true))$this->writeEntry($j,$x);

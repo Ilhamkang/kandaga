@@ -35,6 +35,9 @@ jobs:
       - name: Test release signatures
         run: php .github/check-signatures.php
 
+      - name: Test automatic backup selection
+        run: php .github/check-backup-plan.php
+
       - name: Sign and verify release package
         env:
           KANDAGA_SIGNING_SEED: ${{ secrets.KANDAGA_SIGNING_SEED }}
